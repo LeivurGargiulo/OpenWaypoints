@@ -26,7 +26,8 @@ public final class WaypointIconHud {
     public static void extract(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         ModConfig config = ModConfig.get();
-        if (mc.player == null || mc.level == null || !WaypointStore.get().isLoaded() || !config.showIcon) {
+        if (mc.player == null || mc.level == null || !WaypointStore.get().isLoaded() || !config.showIcon
+                || mc.gui.hud.isHidden()) {
             return;
         }
         String dimension = mc.level.dimension().identifier().toString();
@@ -62,7 +63,7 @@ public final class WaypointIconHud {
             float sy = (1f - (clip.y / clip.w * 0.5f + 0.5f)) * guiH;
             if (sx < -20 || sx > guiW + 20 || sy < -20 || sy > guiH + 20) continue;
 
-            float scale = Math.max(0.5f, Math.min(2.5f, config.labelScale));
+            float scale = Math.max(0.25f, Math.min(4f, config.iconScale));
             float size = 16f * scale;
             graphics.pose().pushMatrix();
             graphics.pose().translate(sx - size / 2f, sy - size - 8f * scale);

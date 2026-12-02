@@ -53,6 +53,27 @@ public class WaypointGameTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.takeScreenshot("1b-item-icons");
 
+            for (var level : ModConfig.Boldness.values()) {
+                context.runOnClient(mc -> ModConfig.get().textBoldness = level);
+                context.waitTicks(3);
+                context.takeScreenshot("1b-" + level.name().toLowerCase());
+            }
+            context.runOnClient(mc -> {
+                ModConfig.get().textBoldness = ModConfig.Boldness.NORMAL;
+                ModConfig.get().showDistance = false;
+                ModConfig.get().iconScale = 2.0f;
+            });
+            context.waitTicks(3);
+            context.takeScreenshot("1b-nodist-bigicon");
+            context.runOnClient(mc -> {
+                ModConfig.get().showDistance = true;
+                ModConfig.get().iconScale = 1.0f;
+                if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+            });
+            context.waitTicks(3);
+            context.takeScreenshot("1b-f1-hidden");
+            context.runOnClient(mc -> { if (mc.gui.hud.isHidden()) mc.gui.hud.toggle(); });
+            context.waitTicks(3);
             context.runOnClient(mc -> {
                 ModConfig.get().showCoordsInLabel = true;
                 ModConfig.get().hideNearbyDistance = 15;

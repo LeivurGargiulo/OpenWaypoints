@@ -13,8 +13,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gizmos.GizmoProperties;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
-import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Vector3fc;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -54,7 +57,7 @@ public final class WaypointRenderer {
 
     public static void render(LevelRenderContext context) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || !WaypointStore.get().isLoaded()) {
+        if (mc.player == null || mc.level == null || !WaypointStore.get().isLoaded() || mc.gui.hud.isHidden()) {
             return;
         }
         ModConfig config = ModConfig.get();
@@ -88,16 +91,33 @@ public final class WaypointRenderer {
 
                 ItemStack stack = config.showIcon ? stackFor(w) : ItemStack.EMPTY;
                 if (config.showLabel) {
-                    StringBuilder text = new StringBuilder();
-                    if (config.showIcon && stack.isEmpty()) text.append(w.icon).append(' ');
-                    text.append(w.name).append(" · ").append(Format.distance(distance, config.distanceFormat));
-                    if (config.showCoordsInLabel) text.append(" (").append(xz[0]).append(", ").append(w.y).append(", ")
-                            .append(xz[1]).append(')');
-                    GizmoProperties label = Gizmos.billboardText(text.toString(), pos,
-                            TextGizmo.Style.forColorAndCentered(argb).withScale(scale));
-                    if (config.labelThroughBlocks) label.setAlwaysOnTop();
+                    String text = LabelText.build(w, stack.isEmpty(), distance, xz[0], xz[1], config);
+                    submitLabel(context, camera, text, w.color, pos, scale);
                 }
             }
+        }
+    }
+
+    /** Draws the label with the vanilla nametag pipeline (background plate, same render phase as player names). */
+    private static void submitLabel(LevelRenderContext context, Camera camera, String text, int rgb, Vec3 pos, float scale) {
+        ModConfig config = ModConfig.get();
+        boolean bold = config.textBoldness != ModConfig.Boldness.NORMAL;
+        Component component = Component.literal(text).withStyle(Style.EMPTY.withColor(rgb).withBold(bold));
+        float size = scale * 2.5f; // anchor scale already includes the text size setting; nametags are small by default
+        Vec3 rel = pos.subtract(camera.position());
+        PoseStack pose = context.poseStack();
+        boolean extra = config.textBoldness == ModConfig.Boldness.EXTRA;
+        Vector3fc left = camera.leftVector();
+        double shift = extra ? 0.0125 * size : 0;
+        for (int i = 0; i < (extra ? 2 : 1); i++) {
+            double dir = i == 0 ? 1 : -1;
+            pose.pushPose();
+            pose.translate(rel.x + left.x() * shift * dir, rel.y + left.y() * shift * dir, rel.z + left.z() * shift * dir);
+            pose.scale(size, size, size);
+            // The nametag adds 0.5 to the attachment height; cancel it so the label is centred on the anchor.
+            context.submitNodeCollector().submitNameTag(pose, new Vec3(0, -0.5, 0), 0, component,
+                    config.labelThroughBlocks, 0xF000F0, context.levelState().cameraRenderState);
+            pose.popPose();
         }
     }
 }

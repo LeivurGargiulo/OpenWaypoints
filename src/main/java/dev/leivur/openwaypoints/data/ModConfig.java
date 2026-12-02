@@ -15,6 +15,8 @@ public class ModConfig {
 
     public enum DistanceFormat { METERS, AUTO }
 
+    public enum Boldness { NORMAL, BOLD, EXTRA }
+
     /** Hide waypoints further than this many blocks (0 = never hide). */
     public int renderDistance = 0;
     /** Hide waypoints closer than this many blocks (0 = never hide). */
@@ -31,7 +33,11 @@ public class ModConfig {
     /** Also show Overworld waypoints in the Nether (and vice versa), converted x8. */
     public boolean convertDimensions = false;
     public DistanceFormat distanceFormat = DistanceFormat.METERS;
+    /** Text size multiplier (stored as labelScale for compatibility). */
     public float labelScale = 1.0f;
+    public float iconScale = 1.0f;
+    public boolean showDistance = true;
+    public Boldness textBoldness = Boldness.NORMAL;
 
     public static ModConfig get() {
         return instance;

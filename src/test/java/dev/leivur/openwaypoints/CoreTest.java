@@ -104,4 +104,27 @@ class CoreTest {
         assertEquals(2, store.waypoints().stream().map(w -> w.id).distinct().count());
         assertEquals(0, store.importFrom(dir.resolve("dup.json")), "re-import is a no-op");
     }
+
+    @Test
+    void labelTextOptions() {
+        var config = new dev.leivur.openwaypoints.data.ModConfig();
+        Waypoint w = new Waypoint("Base", 10, 64, -20, Dimensions.OVERWORLD);
+        w.icon = "★";
+        assertEquals("★ Base · 50m", dev.leivur.openwaypoints.render.LabelText.build(w, true, 50, 10, -20, config));
+        config.showDistance = false;
+        assertEquals("★ Base", dev.leivur.openwaypoints.render.LabelText.build(w, true, 50, 10, -20, config));
+        assertEquals("Base", dev.leivur.openwaypoints.render.LabelText.build(w, false, 50, 10, -20, config));
+        config.showCoordsInLabel = true;
+        assertEquals("Base (10, 64, -20)", dev.leivur.openwaypoints.render.LabelText.build(w, false, 50, 10, -20, config));
+    }
+
+    @Test
+    void configDefaults() {
+        var c = new dev.leivur.openwaypoints.data.ModConfig();
+        assertTrue(c.showDistance);
+        assertEquals(1.0f, c.labelScale);
+        assertEquals(1.0f, c.iconScale);
+        assertEquals(dev.leivur.openwaypoints.data.ModConfig.Boldness.NORMAL, c.textBoldness);
+        assertFalse(c.convertDimensions);
+    }
 }
