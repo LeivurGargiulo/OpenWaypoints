@@ -2,6 +2,8 @@
 
 A simple, open source waypoint mod for Fabric (Minecraft 26.3). Client-side only: no server install needed.
 
+**Report issues to:** https://github.com/LeivurGargiulo/OpenWaypoints/issues
+
 An independent, from-scratch alternative inspired by the feature set of wWaypoints. It shares no code with it.
 
 ## Features
