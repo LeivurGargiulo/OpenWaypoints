@@ -19,6 +19,8 @@ public class Waypoint {
     /** RGB color. */
     public int color = COLORS[0];
     public String icon = ICONS[0];
+    /** Optional item/block registry id (e.g. minecraft:diamond) used as icon instead of {@link #icon}. */
+    public String item;
     /** Folder id or null for "no folder". */
     public String folderId;
     public boolean visible = true;
@@ -40,6 +42,7 @@ public class Waypoint {
         w.id = this.id;
         w.color = this.color;
         w.icon = this.icon;
+        w.item = this.item;
         w.folderId = this.folderId;
         w.visible = this.visible;
         w.createdAt = this.createdAt;

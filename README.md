@@ -1,5 +1,7 @@
 # OpenWaypoints
 
+![OpenWaypoints in game](docs/thumbnail.png)
+
 A simple, open source waypoint mod for Fabric (Minecraft 26.3). Client-side only: no server install needed.
 
 **Report issues to:** https://github.com/LeivurGargiulo/OpenWaypoints/issues
@@ -8,7 +10,7 @@ An independent, from-scratch alternative inspired by the feature set of wWaypoin
 
 ## Features
 - Beam, block outline and floating label (icon, name, distance) in the world
-- Folders, colors and icons
+- Folders, colors, glyph icons or **any item/block as icon** (searchable picker)
 - Searchable and sortable list (name, distance, newest) with a folder filter
 - Waypoints are stored per world/server and per dimension; Overworld and Nether coordinates are converted (x8)
 - **Share in chat**: one click sends a waypoint as plain text. Players with the mod get a clickable `[+ Add]`; others just read the coordinates. Works on any server.
@@ -32,8 +34,8 @@ An independent, from-scratch alternative inspired by the feature set of wWaypoin
 
 The Import button in the list imports every `.json` file in `config/openwaypoints/import/`.
 
-## Config
-`config/openwaypoints/config.json`: `renderDistance` (0 = unlimited), `showBeam`, `showLabel`, `showBlockOutline`, `labelScale`.
+## Options
+Open them from Mod Menu, or with the **Options** button in the waypoint list: show or hide the beam, outline, label and icon; draw the outline and label through blocks (or not); max distance; label scale; hide waypoints closer than N blocks; distance format (meters or km) and coordinates in the label. Stored in `config/openwaypoints/config.json`.
 
 ## Building
 ```

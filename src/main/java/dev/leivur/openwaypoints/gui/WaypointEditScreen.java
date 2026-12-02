@@ -7,7 +7,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import dev.leivur.openwaypoints.render.WaypointRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Style;
 
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ public class WaypointEditScreen extends Screen {
     private EditBox z;
     private Button iconButton;
     private Button folderButton;
+    private Button itemButton;
 
     public WaypointEditScreen(Screen parent, Waypoint waypoint, boolean isNew) {
         super(Component.literal(isNew ? "New waypoint" : "Edit waypoint"));
@@ -35,7 +38,7 @@ public class WaypointEditScreen extends Screen {
     @Override
     protected void init() {
         int left = this.width / 2 - 100;
-        int top = this.height / 2 - 80;
+        int top = this.height / 2 - 90;
 
         this.name = new EditBox(this.font, left, top, 200, 20, Component.literal("Name"));
         this.name.setMaxLength(32);
@@ -70,10 +73,16 @@ public class WaypointEditScreen extends Screen {
             refreshLabels();
         }).bounds(left + 102, top + 96, 98, 20).build());
 
+        this.itemButton = this.addRenderableWidget(Button.builder(Component.literal("Item icon..."),
+                b -> this.minecraft.setScreenAndShow(new ItemPickerScreen(this, id -> this.waypoint.item = id)))
+                .bounds(left, top + 124, 98, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Clear item"), b -> this.waypoint.item = null)
+                .bounds(left + 102, top + 124, 98, 20).build());
+
         this.addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
-                .bounds(left, top + 128, 98, 20).build());
+                .bounds(left, top + 152, 98, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose())
-                .bounds(left + 102, top + 128, 98, 20).build());
+                .bounds(left + 102, top + 152, 98, 20).build());
         refreshLabels();
     }
 
@@ -123,11 +132,15 @@ public class WaypointEditScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         int left = this.width / 2 - 100;
-        int top = this.height / 2 - 80;
+        int top = this.height / 2 - 90;
         graphics.centeredText(this.font, this.title, this.width / 2, top - 18, 0xFFFFFFFF);
         graphics.text(this.font, "X", left + 2, top + 31, 0xFFAAAAAA);
         graphics.text(this.font, "Y", left + 70, top + 31, 0xFFAAAAAA);
         graphics.text(this.font, "Z", left + 138, top + 31, 0xFFAAAAAA);
+        ItemStack icon = WaypointRenderer.stackFor(this.waypoint);
+        if (!icon.isEmpty()) {
+            graphics.item(icon, left + 204, top + 126);
+        }
         // Mark the selected color.
         for (int i = 0; i < Waypoint.COLORS.length; i++) {
             if (Waypoint.COLORS[i] == this.waypoint.color) {

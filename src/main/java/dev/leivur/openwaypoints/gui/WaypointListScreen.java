@@ -11,7 +11,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import dev.leivur.openwaypoints.render.WaypointRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -142,6 +144,8 @@ public class WaypointListScreen extends Screen {
                 .bounds(left, by2, 70, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Import"), b -> importAll())
                 .bounds(left + 74, by2, 70, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Options"),
+                b -> this.minecraft.setScreenAndShow(new OptionsScreen(this))).bounds(left + 148, by2, 48, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
                 .bounds(left + 200, by2, 100, 20).build());
     }
@@ -237,12 +241,20 @@ public class WaypointListScreen extends Screen {
             int y = LIST_TOP + (i - from) * ROW_H;
             int color = 0xFF000000 | w.color;
             int alpha = w.visible ? 0xFFFFFFFF : 0xFF777777;
-            graphics.text(this.font, w.icon + " " + w.name, left, y + 2, w.visible ? color : 0xFF777777);
+            ItemStack stack = WaypointRenderer.stackFor(w);
+            int tx = left;
+            if (!stack.isEmpty()) {
+                graphics.item(stack, left, y + 1);
+                graphics.text(this.font, w.name, left + 20, y + 2, w.visible ? color : 0xFF777777);
+                tx = left + 20;
+            } else {
+                graphics.text(this.font, w.icon + " " + w.name, left, y + 2, w.visible ? color : 0xFF777777);
+            }
             int[] xz = Dimensions.project(w, dim);
             String where = xz == null ? Dimensions.shortName(w.dimension) : (w.x + ", " + w.y + ", " + w.z);
             double d = distanceTo(w);
             String dist = d == Double.MAX_VALUE ? "" : "  " + Math.round(d) + "m";
-            graphics.text(this.font, where + dist, left, y + 12, alpha == 0xFFFFFFFF ? 0xFFAAAAAA : 0xFF666666);
+            graphics.text(this.font, where + dist, tx, y + 12, alpha == 0xFFFFFFFF ? 0xFFAAAAAA : 0xFF666666);
         }
         if (this.shown.isEmpty()) {
             graphics.centeredText(this.font, "No waypoints. Press \"New here\" or the quick-add key.",

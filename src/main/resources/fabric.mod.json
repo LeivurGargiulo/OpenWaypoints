@@ -3,20 +3,33 @@
   "id": "openwaypoints",
   "version": "${version}",
   "name": "OpenWaypoints",
-  "description": "Simple, open source waypoints with folders, icons, chat sharing and JSON import/export.",
-  "authors": ["Leivur Gargiulo"],
+  "description": "Simple, open source waypoints for Minecraft 26.3: beam, label and block outline in the world, folders, colors, glyph or item/block icons, a searchable list, chat sharing with a click to add, and JSON import/export. Client-side only.\n\nReport issues to: https://github.com/LeivurGargiulo/OpenWaypoints/issues",
+  "authors": [
+    "Leivur Gargiulo"
+  ],
   "contact": {
-    "sources": "https://github.com/LeivurGargiulo/OpenWaypoints"
+    "homepage": "https://github.com/LeivurGargiulo/OpenWaypoints",
+    "sources": "https://github.com/LeivurGargiulo/OpenWaypoints",
+    "issues": "https://github.com/LeivurGargiulo/OpenWaypoints/issues"
   },
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.leivur.openwaypoints.OpenWaypointsClient"]
+    "client": [
+      "dev.leivur.openwaypoints.OpenWaypointsClient"
+    ],
+    "modmenu": [
+      "dev.leivur.openwaypoints.ModMenuIntegration"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": "~26.3-",
-    "java": ">=21",
+    "java": ">=25",
     "fabric-api": "*"
+  },
+  "icon": "assets/openwaypoints/icon.png",
+  "suggests": {
+    "modmenu": "*"
   }
 }

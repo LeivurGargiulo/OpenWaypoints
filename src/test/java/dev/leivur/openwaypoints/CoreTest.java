@@ -65,4 +65,26 @@ class CoreTest {
         assertEquals("Home", store.waypoints().getFirst().name);
         assertNotNull(store.folder(store.waypoints().getFirst().folderId));
     }
+
+    @Test
+    void distanceFormat() {
+        assertEquals("999m", dev.leivur.openwaypoints.data.Format.distance(999.4, dev.leivur.openwaypoints.data.ModConfig.DistanceFormat.AUTO));
+        assertEquals("1.5km", dev.leivur.openwaypoints.data.Format.distance(1500, dev.leivur.openwaypoints.data.ModConfig.DistanceFormat.AUTO));
+        assertEquals("1500m", dev.leivur.openwaypoints.data.Format.distance(1500, dev.leivur.openwaypoints.data.ModConfig.DistanceFormat.METERS));
+    }
+
+    @Test
+    void itemIconSurvivesExportImport(@TempDir Path dir) throws Exception {
+        WaypointStore store = WaypointStore.get();
+        store.unload();
+        Waypoint w = new Waypoint("Loot", 5, 6, 7, Dimensions.OVERWORLD);
+        w.item = "minecraft:diamond";
+        store.add(w);
+        Path file = dir.resolve("items.json");
+        store.export(List.copyOf(store.waypoints()), file);
+        store.unload();
+        store.importFrom(file);
+        assertEquals("minecraft:diamond", store.waypoints().getFirst().item);
+        assertEquals("minecraft:diamond", w.copy().item);
+    }
 }

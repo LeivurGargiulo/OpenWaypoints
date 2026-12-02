@@ -3,6 +3,9 @@ package dev.leivur.openwaypoints.gametest;
 import dev.leivur.openwaypoints.OpenWaypointsClient;
 import dev.leivur.openwaypoints.data.Waypoint;
 import dev.leivur.openwaypoints.data.WaypointStore;
+import dev.leivur.openwaypoints.data.ModConfig;
+import dev.leivur.openwaypoints.gui.ItemPickerScreen;
+import dev.leivur.openwaypoints.gui.OptionsScreen;
 import dev.leivur.openwaypoints.gui.WaypointEditScreen;
 import dev.leivur.openwaypoints.gui.WaypointListScreen;
 import dev.leivur.openwaypoints.share.ChatShare;
@@ -32,6 +35,44 @@ public class WaypointGameTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.takeScreenshot("1-world-with-waypoints");
 
+            // Item icons in the world, then through-blocks switches.
+            context.runOnClient(mc -> {
+                Waypoint c = OpenWaypointsClient.createHere("Diamond stash");
+                c.x += 3;
+                c.z += 12;
+                c.color = 0x55FFFF;
+                c.item = "minecraft:diamond";
+                WaypointStore.get().add(c);
+                Waypoint d = OpenWaypointsClient.createHere("Furnace");
+                d.x -= 6;
+                d.z += 14;
+                d.color = 0xFFAA00;
+                d.item = "minecraft:furnace";
+                WaypointStore.get().add(d);
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("1b-item-icons");
+
+            context.runOnClient(mc -> {
+                ModConfig.get().showCoordsInLabel = true;
+                ModConfig.get().hideNearbyDistance = 15;
+            });
+            context.waitTicks(5);
+            context.takeScreenshot("1c-options-applied");
+            context.runOnClient(mc -> {
+                ModConfig.get().showCoordsInLabel = false;
+                ModConfig.get().hideNearbyDistance = 0;
+            });
+
+            context.runOnClient(mc -> mc.setScreenAndShow(new OptionsScreen(null)));
+            context.waitForScreen(OptionsScreen.class);
+            context.takeScreenshot("1d-options");
+            context.runOnClient(mc -> mc.setScreenAndShow(new ItemPickerScreen(null, id -> {})));
+            context.waitForScreen(ItemPickerScreen.class);
+            context.takeScreenshot("1e-item-picker");
+            context.runOnClient(mc -> mc.setScreenAndShow(null));
+            context.waitTicks(3);
+
             // Chat share: simulate receiving a token and see the clickable offer.
             context.runOnClient(mc -> {
                 Waypoint shared = new Waypoint("Shared spot", 100, 70, 100, "minecraft:overworld");
@@ -56,14 +97,14 @@ public class WaypointGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints addshared "
                     + ChatShare.encode(new Waypoint("Shared spot", 100, 70, 100, "minecraft:overworld"))));
             context.waitTicks(5);
-            if (WaypointStore.get().waypoints().size() != 3) {
+            if (WaypointStore.get().waypoints().size() != 5) {
                 throw new AssertionError("addshared failed, have " + WaypointStore.get().waypoints().size());
             }
             // Sharing again must not duplicate.
             context.runOnClient(mc -> mc.getConnection().sendCommand("wp addshared "
                     + ChatShare.encode(new Waypoint("Shared spot", 100, 70, 100, "minecraft:overworld"))));
             context.waitTicks(5);
-            if (WaypointStore.get().waypoints().size() != 3) {
+            if (WaypointStore.get().waypoints().size() != 5) {
                 throw new AssertionError("duplicate added");
             }
             context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints add Cmd spot"));

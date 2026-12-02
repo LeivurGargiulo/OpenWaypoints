@@ -13,11 +13,22 @@ public class ModConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ModConfig instance = new ModConfig();
 
+    public enum DistanceFormat { METERS, AUTO }
+
     /** Hide waypoints further than this many blocks (0 = never hide). */
     public int renderDistance = 0;
+    /** Hide waypoints closer than this many blocks (0 = never hide). */
+    public int hideNearbyDistance = 0;
     public boolean showBeam = true;
-    public boolean showLabel = true;
     public boolean showBlockOutline = true;
+    public boolean showLabel = true;
+    public boolean showIcon = true;
+    /** Draw the block outline through other blocks. */
+    public boolean outlineThroughBlocks = true;
+    /** Draw the label (and item icon, when possible) through other blocks. */
+    public boolean labelThroughBlocks = true;
+    public boolean showCoordsInLabel = false;
+    public DistanceFormat distanceFormat = DistanceFormat.METERS;
     public float labelScale = 1.0f;
 
     public static ModConfig get() {
@@ -26,6 +37,15 @@ public class ModConfig {
 
     public static Path dir() {
         return FabricLoader.getInstance().getConfigDir().resolve("openwaypoints");
+    }
+
+    public static void save() {
+        try {
+            Files.createDirectories(dir());
+            Files.writeString(dir().resolve("config.json"), GSON.toJson(instance));
+        } catch (IOException e) {
+            System.err.println("[OpenWaypoints] Could not save config: " + e);
+        }
     }
 
     public static void load() {

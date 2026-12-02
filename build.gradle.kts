@@ -7,6 +7,9 @@ base.archivesName = "openwaypoints"
 
 repositories {
     mavenCentral()
+    maven("https://maven.terraformersmc.com/releases/") {
+        content { includeGroupAndSubgroups("com.terraformersmc") }
+    }
 }
 
 dependencies {
@@ -16,12 +19,14 @@ dependencies {
     minecraft("com.mojang:minecraft:${property("deps.minecraft")}")
     implementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
     implementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
+    compileOnly("com.terraformersmc:modmenu:${property("deps.modmenu")}")
+    runtimeOnly("com.terraformersmc:modmenu:${property("deps.modmenu")}")
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 tasks.processResources {
