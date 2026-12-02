@@ -1,5 +1,7 @@
 package dev.leivur.openwaypoints.gui;
 
+import dev.leivur.openwaypoints.data.CoordParser;
+import dev.leivur.openwaypoints.data.Dimensions;
 import dev.leivur.openwaypoints.data.Folder;
 import dev.leivur.openwaypoints.data.Waypoint;
 import dev.leivur.openwaypoints.data.WaypointStore;
@@ -27,6 +29,7 @@ public class WaypointEditScreen extends Screen {
     private Button iconButton;
     private Button folderButton;
     private Button itemButton;
+    private Button dimButton;
 
     public WaypointEditScreen(Screen parent, Waypoint waypoint, boolean isNew) {
         super(Component.literal(isNew ? "New waypoint" : "Edit waypoint"));
@@ -38,7 +41,7 @@ public class WaypointEditScreen extends Screen {
     @Override
     protected void init() {
         int left = this.width / 2 - 100;
-        int top = this.height / 2 - 90;
+        int top = Math.max(22, this.height / 2 - 106);
 
         this.name = new EditBox(this.font, left, top, 200, 20, Component.literal("Name"));
         this.name.setMaxLength(32);
@@ -49,6 +52,9 @@ public class WaypointEditScreen extends Screen {
         this.x = coordBox(left, top + 40, this.waypoint.x);
         this.y = coordBox(left + 68, top + 40, this.waypoint.y);
         this.z = coordBox(left + 136, top + 40, this.waypoint.z);
+
+        this.addRenderableWidget(Button.builder(Component.literal("Paste"), b -> pasteCoords())
+                .bounds(left + 204, top + 40, 44, 20).build());
 
         // Color swatches.
         int sw = 24;
@@ -62,7 +68,7 @@ public class WaypointEditScreen extends Screen {
             int i = indexOf(Waypoint.ICONS, this.waypoint.icon);
             this.waypoint.icon = Waypoint.ICONS[(i + 1) % Waypoint.ICONS.length];
             refreshLabels();
-        }).bounds(left, top + 96, 98, 20).build());
+        }).bounds(left, top + 124, 98, 20).build());
 
         this.folderButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
             List<String> ids = new ArrayList<>();
@@ -71,18 +77,28 @@ public class WaypointEditScreen extends Screen {
             int i = ids.indexOf(this.waypoint.folderId);
             this.waypoint.folderId = ids.get((i + 1) % ids.size());
             refreshLabels();
-        }).bounds(left + 102, top + 96, 98, 20).build());
+        }).bounds(left + 102, top + 124, 98, 20).build());
+
+        this.dimButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
+            String[] dims = {Dimensions.OVERWORLD, Dimensions.NETHER, Dimensions.END};
+            int i = indexOf(dims, this.waypoint.dimension);
+            this.waypoint.dimension = this.waypoint.dimension.equals(dims[i]) ? dims[(i + 1) % dims.length] : dims[0];
+            refreshLabels();
+        }).bounds(left, top + 96, 200, 20).build());
 
         this.itemButton = this.addRenderableWidget(Button.builder(Component.literal("Item icon..."),
                 b -> this.minecraft.setScreenAndShow(new ItemPickerScreen(this, id -> this.waypoint.item = id)))
-                .bounds(left, top + 124, 98, 20).build());
+                .bounds(left, top + 152, 98, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Clear item"), b -> this.waypoint.item = null)
-                .bounds(left + 102, top + 124, 98, 20).build());
+                .bounds(left + 102, top + 152, 98, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
-                .bounds(left, top + 152, 98, 20).build());
+                .bounds(left, top + 180, 64, 20).build());
+        Button dup = this.addRenderableWidget(Button.builder(Component.literal("Duplicate"), b -> duplicate())
+                .bounds(left + 68, top + 180, 64, 20).build());
+        dup.active = !this.isNew;
         this.addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose())
-                .bounds(left + 102, top + 152, 98, 20).build());
+                .bounds(left + 136, top + 180, 64, 20).build());
         refreshLabels();
     }
 
@@ -95,10 +111,35 @@ public class WaypointEditScreen extends Screen {
     }
 
     private void refreshLabels() {
+        this.dimButton.setMessage(Component.literal("Dimension: " + Dimensions.shortName(this.waypoint.dimension)));
         this.iconButton.setMessage(Component.literal("Icon: " + this.waypoint.icon));
         Folder f = WaypointStore.get().folder(this.waypoint.folderId);
         if (f == null) this.waypoint.folderId = null;
         this.folderButton.setMessage(Component.literal(f == null ? "No folder" : f.name));
+    }
+
+    /** Fills X/Y/Z (and the dimension, if the text names one) from the clipboard, e.g. after F3+C. */
+    private void pasteCoords() {
+        CoordParser.Result r = CoordParser.parse(this.minecraft.keyboardHandler.getClipboard());
+        if (r == null) {
+            this.minecraft.player.sendSystemMessage(Component.literal("[OpenWaypoints] No coordinates found in the clipboard"));
+            return;
+        }
+        this.x.setValue(Integer.toString(r.x()));
+        this.y.setValue(Integer.toString(r.y()));
+        this.z.setValue(Integer.toString(r.z()));
+        if (r.dimension() != null) this.waypoint.dimension = r.dimension();
+        refreshLabels();
+    }
+
+    private void duplicate() {
+        applyFields();
+        Waypoint copy = this.waypoint.copy();
+        copy.id = java.util.UUID.randomUUID().toString();
+        copy.name = copy.name.length() > 26 ? copy.name.substring(0, 26) + " copy" : copy.name + " copy";
+        copy.createdAt = System.currentTimeMillis();
+        WaypointStore.get().add(copy);
+        this.minecraft.setScreenAndShow(this.parent);
     }
 
     private static int indexOf(String[] arr, String value) {
@@ -114,12 +155,16 @@ public class WaypointEditScreen extends Screen {
         }
     }
 
-    private void save() {
+    private void applyFields() {
         String n = this.name.getValue().trim();
         this.waypoint.name = n.isEmpty() ? "Waypoint" : n;
         this.waypoint.x = parse(this.x, this.waypoint.x);
         this.waypoint.y = parse(this.y, this.waypoint.y);
         this.waypoint.z = parse(this.z, this.waypoint.z);
+    }
+
+    private void save() {
+        applyFields();
         if (this.isNew) {
             WaypointStore.get().add(this.waypoint);
         } else {
@@ -132,14 +177,14 @@ public class WaypointEditScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         int left = this.width / 2 - 100;
-        int top = this.height / 2 - 90;
+        int top = Math.max(22, this.height / 2 - 106);
         graphics.centeredText(this.font, this.title, this.width / 2, top - 18, 0xFFFFFFFF);
         graphics.text(this.font, "X", left + 2, top + 31, 0xFFAAAAAA);
         graphics.text(this.font, "Y", left + 70, top + 31, 0xFFAAAAAA);
         graphics.text(this.font, "Z", left + 138, top + 31, 0xFFAAAAAA);
         ItemStack icon = WaypointRenderer.stackFor(this.waypoint);
         if (!icon.isEmpty()) {
-            graphics.item(icon, left + 204, top + 126);
+            graphics.item(icon, left + 204, top + 154);
         }
         // Mark the selected color.
         for (int i = 0; i < Waypoint.COLORS.length; i++) {

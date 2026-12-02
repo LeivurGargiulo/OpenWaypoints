@@ -128,4 +128,23 @@ class CoreTest {
         assertFalse(c.convertDimensions);
         assertFalse(c.iconThroughBlocks);
     }
+
+    @Test
+    void coordParser() {
+        var r = dev.leivur.openwaypoints.data.CoordParser.parse("120 64 -300");
+        assertEquals(-300, r.z());
+        r = dev.leivur.openwaypoints.data.CoordParser.parse("120, 64, -300");
+        assertEquals(120, r.x());
+        r = dev.leivur.openwaypoints.data.CoordParser.parse("x: 1 y: 2 z: -3");
+        assertEquals(2, r.y());
+        r = dev.leivur.openwaypoints.data.CoordParser.parse("XYZ: -12.5 / 64.0 / 7.9");
+        assertEquals(-13, r.x());
+        assertEquals(7, r.z());
+        r = dev.leivur.openwaypoints.data.CoordParser.parse("/execute in minecraft:the_nether run tp @s 12.5 64.0 -7.9 0.00 0.00");
+        assertEquals(12, r.x());
+        assertEquals(-8, r.z());
+        assertEquals("minecraft:the_nether", r.dimension());
+        assertEquals(null, dev.leivur.openwaypoints.data.CoordParser.parse("hello world"));
+        assertEquals(null, dev.leivur.openwaypoints.data.CoordParser.parse(null));
+    }
 }

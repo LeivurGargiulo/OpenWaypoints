@@ -2,6 +2,7 @@ package dev.leivur.openwaypoints.gui;
 
 import dev.leivur.openwaypoints.OpenWaypointsClient;
 import dev.leivur.openwaypoints.command.WaypointCommands;
+import dev.leivur.openwaypoints.data.CoordParser;
 import dev.leivur.openwaypoints.data.Dimensions;
 import dev.leivur.openwaypoints.data.Folder;
 import dev.leivur.openwaypoints.data.ModConfig;
@@ -60,9 +61,9 @@ public class WaypointListScreen extends Screen {
 
     @Override
     protected void init() {
-        int left = this.width / 2 - 150;
+        int left = this.width / 2 - 170;
 
-        this.searchBox = new EditBox(this.font, left, 24, 90, 20, Component.literal("Search"));
+        this.searchBox = new EditBox(this.font, left, 24, 100, 20, Component.literal("Search"));
         this.searchBox.setHint(Component.literal("Search..."));
         this.searchBox.setValue(search);
         this.searchBox.setResponder(s -> {
@@ -75,7 +76,7 @@ public class WaypointListScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Sort: " + sort.label), b -> {
             sort = Sort.values()[(sort.ordinal() + 1) % Sort.values().length];
             rebuild();
-        }).bounds(left + 94, 24, 76, 20).build());
+        }).bounds(left + 104, 24, 80, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(folderLabel()), b -> {
             List<String> options = new ArrayList<>();
@@ -86,13 +87,13 @@ public class WaypointListScreen extends Screen {
             folderFilter = options.get((i + 1) % options.size());
             page = 0;
             rebuild();
-        }).bounds(left + 174, 24, 62, 20).build());
+        }).bounds(left + 188, 24, 74, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(allDimensions ? "All dims" : "Here"), b -> {
             allDimensions = !allDimensions;
             page = 0;
             rebuild();
-        }).bounds(left + 240, 24, 60, 20).build());
+        }).bounds(left + 266, 24, 74, 20).build());
 
         this.perPage = Math.max(1, (this.height - LIST_TOP - 52) / ROW_H);
         this.shown.clear();
@@ -105,7 +106,7 @@ public class WaypointListScreen extends Screen {
         for (int i = from; i < to; i++) {
             Waypoint w = this.shown.get(i);
             int y = LIST_TOP + (i - from) * ROW_H;
-            int bx = left + 300 - 134;
+            int bx = left + 340 - 134;
             this.addRenderableWidget(Button.builder(Component.literal(w.visible ? "Hide" : "Show"), b -> {
                 w.visible = !w.visible;
                 WaypointStore.get().save();
@@ -131,13 +132,25 @@ public class WaypointListScreen extends Screen {
             page = Math.min(pages - 1, page + 1);
             rebuild();
         }).bounds(left + 24, by, 20, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("New here"), b -> this.minecraft.setScreenAndShow(
+        this.addRenderableWidget(Button.builder(Component.literal("Here"), b -> this.minecraft.setScreenAndShow(
                 new WaypointEditScreen(this, OpenWaypointsClient.createHere("Waypoint"), true)))
-                .bounds(left + 50, by, 70, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("New folder"), b -> this.minecraft.setScreenAndShow(
+                .bounds(left + 48, by, 46, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("At coords"), b -> {
+            Waypoint w = OpenWaypointsClient.createHere("Waypoint");
+            // Start from the clipboard if it holds coordinates (e.g. F3+C), otherwise from the player's position.
+            CoordParser.Result r = CoordParser.parse(this.minecraft.keyboardHandler.getClipboard());
+            if (r != null) {
+                w.x = r.x();
+                w.y = r.y();
+                w.z = r.z();
+                if (r.dimension() != null) w.dimension = r.dimension();
+            }
+            this.minecraft.setScreenAndShow(new WaypointEditScreen(this, w, true));
+        }).bounds(left + 98, by, 64, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("+ Folder"), b -> this.minecraft.setScreenAndShow(
                 new TextPromptScreen(this, "Folder name", "", name -> WaypointStore.get().addFolder(name))))
-                .bounds(left + 124, by, 76, 20).build());
-        Button delFolder = this.addRenderableWidget(Button.builder(Component.literal("Del folder"), b -> {
+                .bounds(left + 166, by, 56, 20).build());
+        Button delFolder = this.addRenderableWidget(Button.builder(Component.literal("- Folder"), b -> {
             Folder f = WaypointStore.get().folder(folderFilter);
             if (f != null) {
                 this.minecraft.setScreenAndShow(new ConfirmDeleteScreen(this,
@@ -146,18 +159,29 @@ public class WaypointListScreen extends Screen {
                     folderFilter = null;
                 }));
             }
-        }).bounds(left + 204, by, 70, 20).build());
+        }).bounds(left + 226, by, 56, 20).build());
         delFolder.active = WaypointStore.get().folder(folderFilter) != null;
 
         int by2 = this.height - 22;
         this.addRenderableWidget(Button.builder(Component.literal("Export"), b -> export())
-                .bounds(left, by2, 70, 20).build());
+                .bounds(left, by2, 50, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Import"), b -> importAll())
-                .bounds(left + 74, by2, 70, 20).build());
+                .bounds(left + 54, by2, 50, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Show all"), b -> setAllVisible(true))
+                .bounds(left + 108, by2, 58, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Hide all"), b -> setAllVisible(false))
+                .bounds(left + 170, by2, 58, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Options"),
-                b -> this.minecraft.setScreenAndShow(new OptionsScreen(this))).bounds(left + 148, by2, 48, 20).build());
+                b -> this.minecraft.setScreenAndShow(new OptionsScreen(this))).bounds(left + 232, by2, 58, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
-                .bounds(left + 200, by2, 100, 20).build());
+                .bounds(left + 294, by2, 46, 20).build());
+    }
+
+    /** Shows or hides everything the current filters match (search, folder, dimension). */
+    private void setAllVisible(boolean visible) {
+        for (Waypoint w : this.shown) w.visible = visible;
+        WaypointStore.get().save();
+        rebuild();
     }
 
     private void rebuild() {
@@ -245,7 +269,7 @@ public class WaypointListScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        int left = this.width / 2 - 150;
+        int left = this.width / 2 - 170;
         graphics.centeredText(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);
 
         int from = page * this.perPage;
@@ -273,11 +297,11 @@ public class WaypointListScreen extends Screen {
             graphics.text(this.font, where + dist, tx, y + 12, alpha == 0xFFFFFFFF ? 0xFFAAAAAA : 0xFF666666);
         }
         if (this.shown.isEmpty()) {
-            graphics.centeredText(this.font, "No waypoints here. Press \"New here\" or the quick-add key.",
+            graphics.centeredText(this.font, "No waypoints here. Press \"Here\", \"At coords\" or the quick-add key.",
                     this.width / 2, LIST_TOP + 10, 0xFFAAAAAA);
         }
         int pages = Math.max(1, (this.shown.size() + this.perPage - 1) / this.perPage);
-        graphics.text(this.font, (page + 1) + "/" + pages, left + 282, this.height - 38, 0xFFAAAAAA);
+        graphics.text(this.font, (page + 1) + "/" + pages, left + 300, this.height - 38, 0xFFAAAAAA);
     }
 
     @Override

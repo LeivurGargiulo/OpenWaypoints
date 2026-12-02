@@ -13,6 +13,7 @@ An independent, from-scratch alternative inspired by the feature set of wWaypoin
 - Folders, colors, glyph icons or **any item/block as icon** (searchable picker)
 - Searchable and sortable list (name, distance, newest) with a folder filter
 - Waypoints are stored per world/server and per dimension; Overworld and Nether coordinates are converted (x8)
+- **Add by coordinates**: the **At coords** button in the list opens the editor prefilled from your clipboard (works with F3+C, `x y z`, `x: 1 y: 2 z: 3`); the editor also has a **Paste** button, a dimension picker and **Duplicate**. **Show all / Hide all** apply to the current filter.
 - **Share in chat**: one click sends a waypoint as plain text. Players with the mod get a clickable `[+ Add]`; others just read the coordinates. Works on any server.
 - **Share as a file**: export to JSON, import from JSON
 
@@ -27,6 +28,7 @@ An independent, from-scratch alternative inspired by the feature set of wWaypoin
 ## Commands (`/openwaypoints`, alias `/wp`)
 - `/wp` or `/wp open`: open the list
 - `/wp add <name>`: save a waypoint at your position
+- `/wp addat <x> <y> <z> <name>`: save a waypoint at exact coordinates
 - `/wp remove <name>`
 - `/wp share <name> [player]`: public chat, or a private `/msg` if a player is given
 - `/wp export`: write all waypoints to `config/openwaypoints/exports/`

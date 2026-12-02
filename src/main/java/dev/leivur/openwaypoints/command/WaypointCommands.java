@@ -1,6 +1,7 @@
 package dev.leivur.openwaypoints.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.leivur.openwaypoints.OpenWaypointsClient;
@@ -41,6 +42,20 @@ public final class WaypointCommands {
                             ctx.getSource().sendFeedback(Component.literal("Saved " + w.name));
                             return 1;
                         })))
+                .then(ClientCommands.literal("addat")
+                        .then(ClientCommands.argument("x", IntegerArgumentType.integer())
+                                .then(ClientCommands.argument("y", IntegerArgumentType.integer())
+                                        .then(ClientCommands.argument("z", IntegerArgumentType.integer())
+                                                .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
+                                                    Waypoint w = OpenWaypointsClient.createHere(StringArgumentType.getString(ctx, "name"));
+                                                    w.x = IntegerArgumentType.getInteger(ctx, "x");
+                                                    w.y = IntegerArgumentType.getInteger(ctx, "y");
+                                                    w.z = IntegerArgumentType.getInteger(ctx, "z");
+                                                    WaypointStore.get().add(w);
+                                                    ctx.getSource().sendFeedback(Component.literal("Saved " + w.name
+                                                            + " at " + w.x + ", " + w.y + ", " + w.z));
+                                                    return 1;
+                                                }))))))
                 .then(ClientCommands.literal("remove")
                         .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
                             Optional<Waypoint> w = WaypointStore.get().findByName(StringArgumentType.getString(ctx, "name"));

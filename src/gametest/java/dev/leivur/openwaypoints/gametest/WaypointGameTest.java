@@ -147,6 +147,17 @@ public class WaypointGameTest implements FabricClientGameTest {
             if (WaypointStore.get().findByName("Cmd spot").isEmpty()) {
                 throw new AssertionError("add command failed");
             }
+            context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints addat 120 64 -300 Far away"));
+            context.waitTicks(5);
+            var far = WaypointStore.get().findByName("Far away");
+            if (far.isEmpty() || far.get().x != 120 || far.get().y != 64 || far.get().z != -300) {
+                throw new AssertionError("addat command failed");
+            }
+            context.runOnClient(mc -> mc.setScreenAndShow(new dev.leivur.openwaypoints.gui.WaypointListScreen()));
+            context.waitForScreen(dev.leivur.openwaypoints.gui.WaypointListScreen.class);
+            context.takeScreenshot("3c-list-final");
+            context.runOnClient(mc -> mc.setScreenAndShow(null));
+            context.waitTicks(3);
             context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints export"));
             context.waitTicks(5);
             context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints remove Cmd spot"));
