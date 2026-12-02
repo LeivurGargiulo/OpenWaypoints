@@ -93,9 +93,25 @@ public class WaypointGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.setScreenAndShow(new OptionsScreen(null)));
             context.waitForScreen(OptionsScreen.class);
             context.takeScreenshot("1d-options");
-            context.runOnClient(mc -> mc.setScreenAndShow(new ItemPickerScreen(null, id -> {})));
+            var picked = new java.util.concurrent.atomic.AtomicReference<String>();
+            double[] cell = new double[2];
+            context.runOnClient(mc -> mc.setScreenAndShow(new ItemPickerScreen(null, picked::set)));
             context.waitForScreen(ItemPickerScreen.class);
             context.takeScreenshot("1e-item-picker");
+            // Real mouse click on the first grid cell (window pixels = gui coords * scale).
+            context.runOnClient(mc -> {
+                double s = mc.getWindow().getGuiScale();
+                int left = mc.getWindow().getGuiScaledWidth() / 2 - 11 * 20 / 2;
+                cell[0] = (left + 10) * s;
+                cell[1] = (44 + 10) * s;
+            });
+            context.getInput().setCursorPos(cell[0], cell[1]);
+            context.waitTicks(2);
+            context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(3);
+            if (picked.get() == null) {
+                throw new AssertionError("clicking an item in the picker did nothing");
+            }
             context.runOnClient(mc -> mc.setScreenAndShow(null));
             context.waitTicks(3);
 
@@ -124,6 +140,28 @@ public class WaypointGameTest implements FabricClientGameTest {
                     OpenWaypointsClient.createHere("New"), true)));
             context.waitForScreen(WaypointEditScreen.class);
             context.takeScreenshot("4-edit");
+
+            // Click through the screens by calling the real mouseClicked handlers on the render thread.
+            context.runOnClient(mc -> {
+                int l = mc.getWindow().getGuiScaledWidth() / 2 - 100;
+                int t = Math.max(22, mc.getWindow().getGuiScaledHeight() / 2 - 106);
+                var ev = new net.minecraft.client.input.MouseButtonEvent(l + 49, t + 162,
+                        new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
+                mc.gui.screen().mouseClicked(ev, false);
+                mc.gui.screen().mouseReleased(ev);
+            });
+            context.waitForScreen(ItemPickerScreen.class);
+            context.takeScreenshot("4b-picker-from-editor");
+            context.runOnClient(mc -> {
+                int l = mc.getWindow().getGuiScaledWidth() / 2 - 11 * 20 / 2;
+                var ev = new net.minecraft.client.input.MouseButtonEvent(l + 10, 44 + 10,
+                        new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
+                mc.gui.screen().mouseClicked(ev, false);
+                mc.gui.screen().mouseReleased(ev);
+            });
+            context.waitForScreen(WaypointEditScreen.class);
+            context.waitTicks(3);
+            context.takeScreenshot("4c-editor-after-pick");
 
             context.runOnClient(mc -> mc.setScreenAndShow(null));
             context.waitTicks(5);

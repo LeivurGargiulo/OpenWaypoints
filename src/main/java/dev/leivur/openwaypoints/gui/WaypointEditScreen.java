@@ -87,7 +87,10 @@ public class WaypointEditScreen extends Screen {
         }).bounds(left, top + 96, 200, 20).build());
 
         this.itemButton = this.addRenderableWidget(Button.builder(Component.literal("Item icon..."),
-                b -> this.minecraft.setScreenAndShow(new ItemPickerScreen(this, id -> this.waypoint.item = id)))
+                b -> {
+                    applyFields(); // keep what was typed, the editor is rebuilt when we come back
+                    this.minecraft.setScreenAndShow(new ItemPickerScreen(this, id -> this.waypoint.item = id));
+                })
                 .bounds(left, top + 152, 98, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Clear item"), b -> this.waypoint.item = null)
                 .bounds(left + 102, top + 152, 98, 20).build());

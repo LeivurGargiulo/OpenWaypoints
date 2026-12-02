@@ -1,5 +1,6 @@
 package dev.leivur.openwaypoints.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -93,7 +94,7 @@ public class ItemPickerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             Item item = itemAt(event.x(), event.y());
             if (item != null) {
                 this.onPick.accept(BuiltInRegistries.ITEM.getKey(item).toString());
