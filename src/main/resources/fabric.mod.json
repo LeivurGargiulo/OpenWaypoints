@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "openwaypoints",
+  "version": "${version}",
+  "name": "OpenWaypoints",
+  "description": "Simple, open source waypoints with folders, icons, chat sharing and JSON import/export.",
+  "authors": ["Leivur Gargiulo"],
+  "contact": {
+    "sources": "https://github.com/LeivurGargiulo/OpenWaypoints"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.leivur.openwaypoints.OpenWaypointsClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.3-",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

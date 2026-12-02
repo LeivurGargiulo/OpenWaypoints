@@ -1,0 +1,84 @@
+package dev.leivur.openwaypoints.gametest;
+
+import dev.leivur.openwaypoints.OpenWaypointsClient;
+import dev.leivur.openwaypoints.data.Waypoint;
+import dev.leivur.openwaypoints.data.WaypointStore;
+import dev.leivur.openwaypoints.gui.WaypointEditScreen;
+import dev.leivur.openwaypoints.gui.WaypointListScreen;
+import dev.leivur.openwaypoints.share.ChatShare;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+public class WaypointGameTest implements FabricClientGameTest {
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            context.waitTicks(40);
+
+            context.runOnClient(mc -> {
+                Waypoint a = OpenWaypointsClient.createHere("Home base");
+                a.x += 8;
+                a.z += 20;
+                a.color = 0x55FF55;
+                a.icon = "★";
+                WaypointStore.get().add(a);
+                Waypoint b = OpenWaypointsClient.createHere("Mine");
+                b.x -= 30;
+                b.z += 5;
+                b.color = 0xFF5555;
+                WaypointStore.get().add(b);
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("1-world-with-waypoints");
+
+            // Chat share: simulate receiving a token and see the clickable offer.
+            context.runOnClient(mc -> {
+                Waypoint shared = new Waypoint("Shared spot", 100, 70, 100, "minecraft:overworld");
+                ChatShare.offer(shared, ChatShare.encode(shared));
+            });
+            context.waitTicks(5);
+            context.takeScreenshot("2-chat-offer");
+
+            context.runOnClient(mc -> mc.setScreenAndShow(new WaypointListScreen()));
+            context.waitForScreen(WaypointListScreen.class);
+            context.takeScreenshot("3-list");
+
+            context.runOnClient(mc -> mc.setScreenAndShow(new WaypointEditScreen(mc.gui.screen(),
+                    OpenWaypointsClient.createHere("New"), true)));
+            context.waitForScreen(WaypointEditScreen.class);
+            context.takeScreenshot("4-edit");
+
+            context.runOnClient(mc -> mc.setScreenAndShow(null));
+            context.waitTicks(5);
+
+            // The clickable "[+ Add]" runs this command.
+            context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints addshared "
+                    + ChatShare.encode(new Waypoint("Shared spot", 100, 70, 100, "minecraft:overworld"))));
+            context.waitTicks(5);
+            if (WaypointStore.get().waypoints().size() != 3) {
+                throw new AssertionError("addshared failed, have " + WaypointStore.get().waypoints().size());
+            }
+            // Sharing again must not duplicate.
+            context.runOnClient(mc -> mc.getConnection().sendCommand("wp addshared "
+                    + ChatShare.encode(new Waypoint("Shared spot", 100, 70, 100, "minecraft:overworld"))));
+            context.waitTicks(5);
+            if (WaypointStore.get().waypoints().size() != 3) {
+                throw new AssertionError("duplicate added");
+            }
+            context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints add Cmd spot"));
+            context.waitTicks(5);
+            if (WaypointStore.get().findByName("Cmd spot").isEmpty()) {
+                throw new AssertionError("add command failed");
+            }
+            context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints export"));
+            context.waitTicks(5);
+            context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints remove Cmd spot"));
+            context.waitTicks(5);
+            if (WaypointStore.get().findByName("Cmd spot").isPresent()) {
+                throw new AssertionError("remove command failed");
+            }
+            context.takeScreenshot("5-final");
+        }
+    }
+}

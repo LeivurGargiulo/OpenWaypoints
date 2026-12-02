@@ -1,0 +1,43 @@
+# OpenWaypoints
+
+A simple, open source waypoint mod for Fabric (Minecraft 26.3). Client-side only: no server install needed.
+
+An independent, from-scratch alternative inspired by the feature set of wWaypoints. It shares no code with it.
+
+## Features
+- Beam, block outline and floating label (icon, name, distance) in the world
+- Folders, colors and icons
+- Searchable and sortable list (name, distance, newest) with a folder filter
+- Waypoints are stored per world/server and per dimension; Overworld and Nether coordinates are converted (x8)
+- **Share in chat**: one click sends a waypoint as plain text. Players with the mod get a clickable `[+ Add]`; others just read the coordinates. Works on any server.
+- **Share as a file**: export to JSON, import from JSON
+
+## Controls
+| Key | Action |
+| --- | --- |
+| `B` | Open the waypoint list |
+| `N` | Save a waypoint where you stand |
+
+(Both are rebindable in Controls.)
+
+## Commands (`/openwaypoints`, alias `/wp`)
+- `/wp` or `/wp open`: open the list
+- `/wp add <name>`: save a waypoint at your position
+- `/wp remove <name>`
+- `/wp share <name> [player]`: public chat, or a private `/msg` if a player is given
+- `/wp export`: write all waypoints to `config/openwaypoints/exports/`
+- `/wp import <file>`: import a JSON file (looked up in `exports/`, `import/`, or an absolute path)
+
+The Import button in the list imports every `.json` file in `config/openwaypoints/import/`.
+
+## Config
+`config/openwaypoints/config.json`: `renderDistance` (0 = unlimited), `showBeam`, `showLabel`, `showBlockOutline`, `labelScale`.
+
+## Building
+```
+./gradlew build            # jar in build/libs
+./gradlew test             # unit tests
+./gradlew runClientGametest  # starts a client, creates a world, takes screenshots
+```
+
+MIT licensed.

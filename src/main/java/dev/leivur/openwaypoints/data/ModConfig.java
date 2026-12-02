@@ -1,0 +1,46 @@
+package dev.leivur.openwaypoints.data;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Tiny JSON config at config/openwaypoints/config.json. */
+public class ModConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static ModConfig instance = new ModConfig();
+
+    /** Hide waypoints further than this many blocks (0 = never hide). */
+    public int renderDistance = 0;
+    public boolean showBeam = true;
+    public boolean showLabel = true;
+    public boolean showBlockOutline = true;
+    public float labelScale = 1.0f;
+
+    public static ModConfig get() {
+        return instance;
+    }
+
+    public static Path dir() {
+        return FabricLoader.getInstance().getConfigDir().resolve("openwaypoints");
+    }
+
+    public static void load() {
+        Path file = dir().resolve("config.json");
+        try {
+            if (Files.exists(file)) {
+                ModConfig loaded = GSON.fromJson(Files.readString(file), ModConfig.class);
+                if (loaded != null) {
+                    instance = loaded;
+                }
+            }
+            Files.createDirectories(dir());
+            Files.writeString(file, GSON.toJson(instance));
+        } catch (IOException | RuntimeException e) {
+            System.err.println("[OpenWaypoints] Could not read config: " + e);
+        }
+    }
+}

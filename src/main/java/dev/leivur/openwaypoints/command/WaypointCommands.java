@@ -1,0 +1,128 @@
+package dev.leivur.openwaypoints.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.leivur.openwaypoints.OpenWaypointsClient;
+import dev.leivur.openwaypoints.data.ModConfig;
+import dev.leivur.openwaypoints.data.Waypoint;
+import dev.leivur.openwaypoints.data.WaypointStore;
+import dev.leivur.openwaypoints.share.ChatShare;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.network.chat.Component;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Optional;
+
+/** /openwaypoints (alias /wp): open | add | remove | share | export | import. */
+public final class WaypointCommands {
+    private WaypointCommands() {
+    }
+
+    public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
+        var root = ClientCommands.literal("openwaypoints")
+                .executes(ctx -> {
+                    OpenWaypointsClient.requestOpenScreen();
+                    return 1;
+                })
+                .then(ClientCommands.literal("open").executes(ctx -> {
+                    OpenWaypointsClient.requestOpenScreen();
+                    return 1;
+                }))
+                .then(ClientCommands.literal("add")
+                        .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
+                            Waypoint w = OpenWaypointsClient.createHere(StringArgumentType.getString(ctx, "name"));
+                            WaypointStore.get().add(w);
+                            ctx.getSource().sendFeedback(Component.literal("Saved " + w.name));
+                            return 1;
+                        })))
+                .then(ClientCommands.literal("remove")
+                        .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
+                            Optional<Waypoint> w = WaypointStore.get().findByName(StringArgumentType.getString(ctx, "name"));
+                            if (w.isEmpty()) {
+                                ctx.getSource().sendError(Component.literal("No waypoint with that name"));
+                                return 0;
+                            }
+                            WaypointStore.get().remove(w.get());
+                            ctx.getSource().sendFeedback(Component.literal("Removed " + w.get().name));
+                            return 1;
+                        })))
+                .then(ClientCommands.literal("share")
+                        .then(ClientCommands.argument("name", StringArgumentType.string())
+                                .executes(ctx -> share(ctx.getSource(), StringArgumentType.getString(ctx, "name"), null))
+                                .then(ClientCommands.argument("player", StringArgumentType.word())
+                                        .executes(ctx -> share(ctx.getSource(), StringArgumentType.getString(ctx, "name"),
+                                                StringArgumentType.getString(ctx, "player"))))))
+                .then(ClientCommands.literal("export").executes(ctx -> export(ctx.getSource())))
+                .then(ClientCommands.literal("import")
+                        .then(ClientCommands.argument("file", StringArgumentType.greedyString()).executes(
+                                ctx -> importFile(ctx.getSource(), StringArgumentType.getString(ctx, "file")))))
+                .then(ClientCommands.literal("addshared")
+                        .then(ClientCommands.argument("token", StringArgumentType.greedyString()).executes(ctx -> {
+                            Waypoint w = ChatShare.decode(StringArgumentType.getString(ctx, "token"));
+                            if (w == null) {
+                                ctx.getSource().sendError(Component.literal("Invalid waypoint"));
+                                return 0;
+                            }
+                            boolean added = WaypointStore.get().addIfMissing(w);
+                            ctx.getSource().sendFeedback(Component.literal(added ? "Saved " + w.name : "Already saved"));
+                            return 1;
+                        })));
+        dispatcher.register(root);
+        dispatcher.register(ClientCommands.literal("wp").redirect(dispatcher.getRoot().getChild("openwaypoints")));
+    }
+
+    private static int share(FabricClientCommandSource source, String name, String player) {
+        Optional<Waypoint> w = WaypointStore.get().findByName(name);
+        if (w.isEmpty()) {
+            source.sendError(Component.literal("No waypoint with that name"));
+            return 0;
+        }
+        ChatShare.send(w.get(), player);
+        return 1;
+    }
+
+    private static int export(FabricClientCommandSource source) {
+        String file = "openwaypoints-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".json";
+        Path target = exportDir().resolve(file);
+        try {
+            WaypointStore.get().export(WaypointStore.get().waypoints(), target);
+            source.sendFeedback(Component.literal("Exported to " + target));
+            return 1;
+        } catch (IOException e) {
+            source.sendError(Component.literal("Export failed: " + e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int importFile(FabricClientCommandSource source, String name) {
+        Path[] candidates = {exportDir().resolve(name), importDir().resolve(name), Path.of(name)};
+        for (Path p : candidates) {
+            if (Files.isRegularFile(p)) {
+                try {
+                    int n = WaypointStore.get().importFrom(p);
+                    source.sendFeedback(Component.literal("Imported " + n + " waypoint(s)"));
+                    return 1;
+                } catch (IOException | RuntimeException e) {
+                    source.sendError(Component.literal("Import failed: " + e.getMessage()));
+                    return 0;
+                }
+            }
+        }
+        source.sendError(Component.literal("File not found (looked in " + exportDir() + " and " + importDir() + ")"));
+        return 0;
+    }
+
+    public static Path exportDir() {
+        return ModConfig.dir().resolve("exports");
+    }
+
+    public static Path importDir() {
+        return ModConfig.dir().resolve("import");
+    }
+}
