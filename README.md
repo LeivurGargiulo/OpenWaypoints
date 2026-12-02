@@ -35,7 +35,7 @@ An independent, from-scratch alternative inspired by the feature set of wWaypoin
 The Import button in the list imports every `.json` file in `config/openwaypoints/import/`.
 
 ## Options
-Open them from Mod Menu, or with the **Options** button in the waypoint list: show or hide the beam, outline, label and icon; distance and coordinates in the label (optional); draw the outline and label through blocks (or not); hide waypoints farther or closer than N blocks; text size, icon size and text style (normal, bold, extra bold); distance format (meters or km); Overworld/Nether x8 conversion. Labels use the vanilla nametag renderer and are hidden with F1. Stored in `config/openwaypoints/config.json`.
+Open them from Mod Menu, or with the **Options** button in the waypoint list: show or hide the beam, outline, label and icon; distance and coordinates in the label (optional); draw the outline, label and icon through blocks (or not; icons are hidden behind blocks by default); hide waypoints farther or closer than N blocks; text size, icon size and text style (normal, bold, extra bold); distance format (meters or km); Overworld/Nether x8 conversion. Labels use the vanilla nametag renderer and are hidden with F1. Stored in `config/openwaypoints/config.json`.
 
 ## Building
 ```

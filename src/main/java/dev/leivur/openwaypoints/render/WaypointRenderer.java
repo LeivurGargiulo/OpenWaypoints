@@ -18,7 +18,12 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.joml.Vector3fc;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
@@ -94,8 +99,34 @@ public final class WaypointRenderer {
                     String text = LabelText.build(w, stack.isEmpty(), distance, xz[0], xz[1], config);
                     submitLabel(context, camera, text, w.color, pos, scale);
                 }
+                if (!stack.isEmpty() && (config.iconThroughBlocks || !blocked(mc, eye, base))) {
+                    submitIcon(context, mc, camera, stack, pos, scale);
+                }
             }
         }
+    }
+
+    private static boolean blocked(Minecraft mc, Vec3 eye, Vec3 base) {
+        var hit = mc.level.clip(new ClipContext(eye, base.add(0, 2.3, 0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() != HitResult.Type.MISS;
+    }
+
+    /** Draws the item as a flat sprite (GUI model) facing the camera, just above the label, inside the world pass. */
+    private static void submitIcon(LevelRenderContext context, Minecraft mc, Camera camera, ItemStack stack, Vec3 pos, float scale) {
+        ItemStackRenderState state = new ItemStackRenderState();
+        mc.getItemModelResolver().updateForTopItem(state, stack, ItemDisplayContext.GUI, mc.level, null, 0);
+        if (state.isEmpty()) return;
+        float size = ModConfig.get().iconScale * scale * 0.9f;
+        Vec3 rel = pos.subtract(camera.position());
+        PoseStack pose = context.poseStack();
+        pose.pushPose();
+        pose.translate(rel.x, rel.y, rel.z);
+        pose.rotate(context.levelState().cameraRenderState.orientation);
+        pose.translate(0, size * 0.9f, 0);
+        pose.scale(size, size, size * 0.01f);
+        state.submit(pose, context.submitNodeCollector(), 0xF000F0, OverlayTexture.NO_OVERLAY, 0);
+        pose.popPose();
     }
 
     /** Draws the label with the vanilla nametag pipeline (background plate, same render phase as player names). */

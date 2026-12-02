@@ -44,6 +44,7 @@ public class OptionsScreen extends Screen {
         toggle(left, y + step * 5, "Coords in label", () -> c.showCoordsInLabel, v -> c.showCoordsInLabel = v);
         toggle(left, y + step * 6, "Outline through blocks", () -> c.outlineThroughBlocks, v -> c.outlineThroughBlocks = v);
         toggle(left, y + step * 7, "Label through blocks", () -> c.labelThroughBlocks, v -> c.labelThroughBlocks = v);
+        toggle(right, y + step * 7, "Icon through blocks", () -> c.iconThroughBlocks, v -> c.iconThroughBlocks = v);
 
         this.addRenderableWidget(Button.builder(Component.literal("Distance: " + c.distanceFormat), b -> {
             c.distanceFormat = c.distanceFormat == ModConfig.DistanceFormat.METERS

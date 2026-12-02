@@ -53,6 +53,11 @@ public class WaypointGameTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.takeScreenshot("1b-item-icons");
 
+            context.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 6f));
+            context.waitTicks(3);
+            context.takeScreenshot("1a-yaw-shifted");
+            context.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() - 6f));
+            context.waitTicks(3);
             for (var level : ModConfig.Boldness.values()) {
                 context.runOnClient(mc -> ModConfig.get().textBoldness = level);
                 context.waitTicks(3);

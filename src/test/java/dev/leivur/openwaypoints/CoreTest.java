@@ -126,5 +126,6 @@ class CoreTest {
         assertEquals(1.0f, c.iconScale);
         assertEquals(dev.leivur.openwaypoints.data.ModConfig.Boldness.NORMAL, c.textBoldness);
         assertFalse(c.convertDimensions);
+        assertFalse(c.iconThroughBlocks);
     }
 }
