@@ -4,6 +4,7 @@ import dev.leivur.openwaypoints.OpenWaypointsClient;
 import dev.leivur.openwaypoints.command.WaypointCommands;
 import dev.leivur.openwaypoints.data.Dimensions;
 import dev.leivur.openwaypoints.data.Folder;
+import dev.leivur.openwaypoints.data.ModConfig;
 import dev.leivur.openwaypoints.data.Waypoint;
 import dev.leivur.openwaypoints.data.WaypointStore;
 import dev.leivur.openwaypoints.share.ChatShare;
@@ -46,6 +47,8 @@ public class WaypointListScreen extends Screen {
     /** null = all, "" = no folder, otherwise a folder id. */
     private static String folderFilter = null;
     private static int page = 0;
+    /** false = only the current dimension (default). */
+    private static boolean allDimensions = false;
 
     private EditBox searchBox;
     private final List<Waypoint> shown = new ArrayList<>();
@@ -59,7 +62,7 @@ public class WaypointListScreen extends Screen {
     protected void init() {
         int left = this.width / 2 - 150;
 
-        this.searchBox = new EditBox(this.font, left, 24, 120, 20, Component.literal("Search"));
+        this.searchBox = new EditBox(this.font, left, 24, 90, 20, Component.literal("Search"));
         this.searchBox.setHint(Component.literal("Search..."));
         this.searchBox.setValue(search);
         this.searchBox.setResponder(s -> {
@@ -72,7 +75,7 @@ public class WaypointListScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Sort: " + sort.label), b -> {
             sort = Sort.values()[(sort.ordinal() + 1) % Sort.values().length];
             rebuild();
-        }).bounds(left + 124, 24, 88, 20).build());
+        }).bounds(left + 94, 24, 76, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal(folderLabel()), b -> {
             List<String> options = new ArrayList<>();
@@ -83,7 +86,13 @@ public class WaypointListScreen extends Screen {
             folderFilter = options.get((i + 1) % options.size());
             page = 0;
             rebuild();
-        }).bounds(left + 216, 24, 84, 20).build());
+        }).bounds(left + 174, 24, 62, 20).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal(allDimensions ? "All dims" : "Here"), b -> {
+            allDimensions = !allDimensions;
+            page = 0;
+            rebuild();
+        }).bounds(left + 240, 24, 60, 20).build());
 
         this.perPage = Math.max(1, (this.height - LIST_TOP - 52) / ROW_H);
         this.shown.clear();
@@ -108,10 +117,9 @@ public class WaypointListScreen extends Screen {
                 ChatShare.send(w, null);
                 this.onClose();
             }).bounds(bx + 70, y, 38, 20).build());
-            this.addRenderableWidget(Button.builder(Component.literal("X"), b -> {
-                WaypointStore.get().remove(w);
-                rebuild();
-            }).bounds(bx + 110, y, 20, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("X"), b -> this.minecraft.setScreenAndShow(
+                    new ConfirmDeleteScreen(this, "Delete \"" + w.name + "\"?", () -> WaypointStore.get().remove(w))))
+                    .bounds(bx + 110, y, 20, 20).build());
         }
 
         int by = this.height - 44;
@@ -132,9 +140,11 @@ public class WaypointListScreen extends Screen {
         Button delFolder = this.addRenderableWidget(Button.builder(Component.literal("Del folder"), b -> {
             Folder f = WaypointStore.get().folder(folderFilter);
             if (f != null) {
-                WaypointStore.get().deleteFolder(f);
-                folderFilter = null;
-                rebuild();
+                this.minecraft.setScreenAndShow(new ConfirmDeleteScreen(this,
+                        "Delete folder \"" + f.name + "\"? Its waypoints are kept.", () -> {
+                    WaypointStore.get().deleteFolder(f);
+                    folderFilter = null;
+                }));
             }
         }).bounds(left + 204, by, 70, 20).build());
         delFolder.active = WaypointStore.get().folder(folderFilter) != null;
@@ -167,6 +177,7 @@ public class WaypointListScreen extends Screen {
         List<Waypoint> out = new ArrayList<>();
         for (Waypoint w : WaypointStore.get().waypoints()) {
             if (!q.isEmpty() && !w.name.toLowerCase().contains(q)) continue;
+            if (!allDimensions && Dimensions.project(w, currentDimension(), ModConfig.get().convertDimensions) == null) continue;
             if (folderFilter != null) {
                 if (folderFilter.isEmpty() ? w.folderId != null : !folderFilter.equals(w.folderId)) continue;
             }
@@ -180,11 +191,15 @@ public class WaypointListScreen extends Screen {
         return out;
     }
 
+    private String currentDimension() {
+        return this.minecraft.level != null ? this.minecraft.level.dimension().identifier().toString() : "";
+    }
+
     /** Horizontal distance from the player, converting between Overworld and Nether; far away if not comparable. */
     private double distanceTo(Waypoint w) {
         var player = this.minecraft.player;
         if (player == null || this.minecraft.level == null) return Double.MAX_VALUE;
-        int[] xz = Dimensions.project(w, this.minecraft.level.dimension().identifier().toString());
+        int[] xz = Dimensions.project(w, currentDimension(), ModConfig.get().convertDimensions);
         if (xz == null) return Double.MAX_VALUE;
         double dx = xz[0] + 0.5 - player.getX();
         double dz = xz[1] + 0.5 - player.getZ();
@@ -250,14 +265,15 @@ public class WaypointListScreen extends Screen {
             } else {
                 graphics.text(this.font, w.icon + " " + w.name, left, y + 2, w.visible ? color : 0xFF777777);
             }
-            int[] xz = Dimensions.project(w, dim);
-            String where = xz == null ? Dimensions.shortName(w.dimension) : (w.x + ", " + w.y + ", " + w.z);
+            int[] xz = Dimensions.project(w, dim, ModConfig.get().convertDimensions);
+            String where = w.x + ", " + w.y + ", " + w.z;
+            if (allDimensions && !w.dimension.equals(dim)) where += "  [" + Dimensions.shortName(w.dimension) + "]";
             double d = distanceTo(w);
             String dist = d == Double.MAX_VALUE ? "" : "  " + Math.round(d) + "m";
             graphics.text(this.font, where + dist, tx, y + 12, alpha == 0xFFFFFFFF ? 0xFFAAAAAA : 0xFF666666);
         }
         if (this.shown.isEmpty()) {
-            graphics.centeredText(this.font, "No waypoints. Press \"New here\" or the quick-add key.",
+            graphics.centeredText(this.font, "No waypoints here. Press \"New here\" or the quick-add key.",
                     this.width / 2, LIST_TOP + 10, 0xFFAAAAAA);
         }
         int pages = Math.max(1, (this.shown.size() + this.perPage - 1) / this.perPage);

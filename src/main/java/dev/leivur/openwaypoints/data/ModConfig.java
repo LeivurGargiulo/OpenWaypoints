@@ -28,6 +28,8 @@ public class ModConfig {
     /** Draw the label (and item icon, when possible) through other blocks. */
     public boolean labelThroughBlocks = true;
     public boolean showCoordsInLabel = false;
+    /** Also show Overworld waypoints in the Nether (and vice versa), converted x8. */
+    public boolean convertDimensions = false;
     public DistanceFormat distanceFormat = DistanceFormat.METERS;
     public float labelScale = 1.0f;
 

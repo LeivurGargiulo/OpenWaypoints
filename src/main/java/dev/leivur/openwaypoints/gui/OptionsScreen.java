@@ -11,6 +11,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
+import java.util.function.DoubleUnaryOperator;
 
 /** Options screen, opened from Mod Menu or from the waypoint list. */
 public class OptionsScreen extends Screen {
@@ -42,12 +43,18 @@ public class OptionsScreen extends Screen {
                     ? ModConfig.DistanceFormat.AUTO : ModConfig.DistanceFormat.METERS;
             b.setMessage(Component.literal("Distance: " + c.distanceFormat));
         }).bounds(right, y, 150, 20).build());
-        slider(right, y + step, "Max distance", 0, 2000, 50, c.renderDistance,
-                v -> v == 0 ? "Unlimited" : v + " blocks", v -> c.renderDistance = (int) v);
-        slider(right, y + step * 2, "Label scale", 0.5, 3.0, 0.1, c.labelScale,
-                v -> String.format("%.1fx", v), v -> c.labelScale = (float) v);
-        slider(right, y + step * 3, "Hide closer than", 0, 64, 1, c.hideNearbyDistance,
-                v -> v == 0 ? "Off" : v + " blocks", v -> c.hideNearbyDistance = (int) v);
+        slider(right, y + step, "Max distance", 50, c.renderDistance,
+                t -> t * 5000, v -> v / 5000, v -> v == 0 ? "Unlimited" : (int) v + " blocks", v -> c.renderDistance = (int) v);
+        // 1.0x sits in the middle of the slider; left half shrinks (down to 0.1x), right half grows (up to 4x).
+        slider(right, y + step * 2, "Label scale", 0.05, c.labelScale,
+                t -> t < 0.5 ? 0.1 + t / 0.5 * 0.9 : 1.0 + (t - 0.5) / 0.5 * 3.0,
+                v -> v <= 1.0 ? (v - 0.1) / 0.9 * 0.5 : 0.5 + (v - 1.0) / 3.0 * 0.5,
+                v -> String.format("%.2fx", v), v -> c.labelScale = (float) v);
+        // Inverted: right end = Off, further left hides waypoints that are closer than a longer distance.
+        slider(right, y + step * 3, "Hide closer than", 5, c.hideNearbyDistance,
+                t -> (1.0 - t) * 500, v -> 1.0 - v / 500,
+                v -> v == 0 ? "Off" : (int) v + " blocks", v -> c.hideNearbyDistance = (int) v);
+        toggle(right, y + step * 4, "Convert dims x8", () -> c.convertDimensions, v -> c.convertDimensions = v);
 
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
                 .bounds(this.width / 2 - 100, this.height - 28, 200, 20).build());
@@ -64,33 +71,32 @@ public class OptionsScreen extends Screen {
         return Component.literal(label + ": " + (on ? "ON" : "OFF"));
     }
 
-    private void slider(int x, int y, String label, double min, double max, double step, double current,
-                        DoubleFunction<String> format, DoubleConsumer set) {
-        this.addRenderableWidget(new ConfigSlider(x, y, label, min, max, step, current, format, set));
+    /** Slider with a custom mapping between the 0..1 handle position and the real value. */
+    private void slider(int x, int y, String label, double step, double current, DoubleUnaryOperator toValue,
+                        DoubleUnaryOperator toPos, DoubleFunction<String> format, DoubleConsumer set) {
+        this.addRenderableWidget(new ConfigSlider(x, y, label, step, current, toValue, toPos, format, set));
     }
 
     private static class ConfigSlider extends AbstractSliderButton {
         private final String label;
-        private final double min;
-        private final double max;
         private final double step;
+        private final DoubleUnaryOperator toValue;
         private final DoubleFunction<String> format;
         private final DoubleConsumer set;
 
-        ConfigSlider(int x, int y, String label, double min, double max, double step, double current,
-                     DoubleFunction<String> format, DoubleConsumer set) {
-            super(x, y, 150, 20, Component.empty(), (current - min) / (max - min));
+        ConfigSlider(int x, int y, String label, double step, double current, DoubleUnaryOperator toValue,
+                     DoubleUnaryOperator toPos, DoubleFunction<String> format, DoubleConsumer set) {
+            super(x, y, 150, 20, Component.empty(), Math.max(0, Math.min(1, toPos.applyAsDouble(current))));
             this.label = label;
-            this.min = min;
-            this.max = max;
             this.step = step;
+            this.toValue = toValue;
             this.format = format;
             this.set = set;
             updateMessage();
         }
 
         private double real() {
-            double raw = this.min + this.value * (this.max - this.min);
+            double raw = this.toValue.applyAsDouble(this.value);
             return Math.round(raw / this.step) * this.step;
         }
 

@@ -7,6 +7,7 @@ import dev.leivur.openwaypoints.data.ModConfig;
 import dev.leivur.openwaypoints.data.Waypoint;
 import dev.leivur.openwaypoints.data.WaypointStore;
 import dev.leivur.openwaypoints.gui.WaypointListScreen;
+import dev.leivur.openwaypoints.render.WaypointIconHud;
 import dev.leivur.openwaypoints.render.WaypointRenderer;
 import dev.leivur.openwaypoints.share.ChatShare;
 import net.fabricmc.api.ClientModInitializer;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -45,6 +47,7 @@ public class OpenWaypointsClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> WaypointStore.get().load(worldKey(client)));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> WaypointStore.get().unload());
         LevelRenderEvents.COLLECT_SUBMITS.register(WaypointRenderer::render);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "icons"), WaypointIconHud::extract);
         ClientCommandRegistrationCallback.EVENT.register(
                 (dispatcher, buildContext) -> WaypointCommands.register(dispatcher));
 

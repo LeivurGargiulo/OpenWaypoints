@@ -11,12 +11,15 @@ public final class Dimensions {
     }
 
     /**
-     * Horizontal coordinates of a waypoint as seen from {@code currentDimension}, applying the x8 Overworld/Nether
-     * conversion. Returns null when the waypoint is not meaningful in the current dimension.
+     * Horizontal coordinates of a waypoint as seen from {@code currentDimension}. Waypoints only exist in their own
+     * dimension, unless {@code convert} is set, which also shows Overworld/Nether waypoints converted x8. Returns null
+     * when the waypoint should not be shown in the current dimension.
      */
-    public static int @Nullable [] project(Waypoint w, String currentDimension) {
+    public static int @Nullable [] project(Waypoint w, String currentDimension, boolean convert) {
         if (w.dimension.equals(currentDimension)) {
             return new int[]{w.x, w.z};
+        } else if (!convert) {
+            return null;
         } else if (w.dimension.equals(OVERWORLD) && currentDimension.equals(NETHER)) {
             return new int[]{Math.floorDiv(w.x, 8), Math.floorDiv(w.z, 8)};
         } else if (w.dimension.equals(NETHER) && currentDimension.equals(OVERWORLD)) {

@@ -81,9 +81,18 @@ public class WaypointGameTest implements FabricClientGameTest {
             context.waitTicks(5);
             context.takeScreenshot("2-chat-offer");
 
+            // A waypoint in another dimension must not show up here.
+            context.runOnClient(mc -> {
+                Waypoint far = new Waypoint("Elsewhere in the End", 5, 70, 5, "minecraft:the_end");
+                WaypointStore.get().add(far);
+            });
             context.runOnClient(mc -> mc.setScreenAndShow(new WaypointListScreen()));
             context.waitForScreen(WaypointListScreen.class);
             context.takeScreenshot("3-list");
+            context.runOnClient(mc -> mc.setScreenAndShow(new dev.leivur.openwaypoints.gui.ConfirmDeleteScreen(
+                    mc.gui.screen(), "Delete \"Home base\"?", () -> {})));
+            context.waitForScreen(dev.leivur.openwaypoints.gui.ConfirmDeleteScreen.class);
+            context.takeScreenshot("3b-confirm");
 
             context.runOnClient(mc -> mc.setScreenAndShow(new WaypointEditScreen(mc.gui.screen(),
                     OpenWaypointsClient.createHere("New"), true)));
@@ -97,14 +106,14 @@ public class WaypointGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints addshared "
                     + ChatShare.encode(new Waypoint("Shared spot", 100, 70, 100, "minecraft:overworld"))));
             context.waitTicks(5);
-            if (WaypointStore.get().waypoints().size() != 5) {
+            if (WaypointStore.get().waypoints().size() != 6) {
                 throw new AssertionError("addshared failed, have " + WaypointStore.get().waypoints().size());
             }
             // Sharing again must not duplicate.
             context.runOnClient(mc -> mc.getConnection().sendCommand("wp addshared "
                     + ChatShare.encode(new Waypoint("Shared spot", 100, 70, 100, "minecraft:overworld"))));
             context.waitTicks(5);
-            if (WaypointStore.get().waypoints().size() != 5) {
+            if (WaypointStore.get().waypoints().size() != 6) {
                 throw new AssertionError("duplicate added");
             }
             context.runOnClient(mc -> mc.getConnection().sendCommand("openwaypoints add Cmd spot"));

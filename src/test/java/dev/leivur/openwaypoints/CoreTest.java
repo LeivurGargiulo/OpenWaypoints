@@ -41,11 +41,15 @@ class CoreTest {
     @Test
     void netherConversion() {
         Waypoint w = new Waypoint("a", 80, 64, -17, Dimensions.OVERWORLD);
-        assertArrayEquals(new int[]{10, -3}, Dimensions.project(w, Dimensions.NETHER));
+        assertArrayEquals(new int[]{10, -3}, Dimensions.project(w, Dimensions.NETHER, true));
         Waypoint n = new Waypoint("b", 10, 64, -3, Dimensions.NETHER);
-        assertArrayEquals(new int[]{80, -24}, Dimensions.project(n, Dimensions.OVERWORLD));
-        assertArrayEquals(new int[]{80, -17}, Dimensions.project(w, Dimensions.OVERWORLD));
-        assertNull(Dimensions.project(w, Dimensions.END));
+        assertArrayEquals(new int[]{80, -24}, Dimensions.project(n, Dimensions.OVERWORLD, true));
+        assertArrayEquals(new int[]{80, -17}, Dimensions.project(w, Dimensions.OVERWORLD, true));
+        assertNull(Dimensions.project(w, Dimensions.END, true));
+        // Default behaviour: each dimension only sees its own waypoints.
+        assertNull(Dimensions.project(w, Dimensions.NETHER, false));
+        assertNull(Dimensions.project(n, Dimensions.OVERWORLD, false));
+        assertArrayEquals(new int[]{80, -17}, Dimensions.project(w, Dimensions.OVERWORLD, false));
     }
 
     @Test
@@ -86,5 +90,18 @@ class CoreTest {
         store.importFrom(file);
         assertEquals("minecraft:diamond", store.waypoints().getFirst().item);
         assertEquals("minecraft:diamond", w.copy().item);
+    }
+
+    @Test
+    void duplicateIdsFromOtherSourcesAreKept(@TempDir Path dir) throws Exception {
+        WaypointStore store = WaypointStore.get();
+        store.unload();
+        Waypoint a = new Waypoint("Mansion", 3017, 127, -4431, Dimensions.OVERWORLD);
+        Waypoint b = new Waypoint("Mansion", 377, 127, -553, Dimensions.NETHER);
+        b.id = a.id; // wWaypoints data had two waypoints sharing one id
+        store.export(List.of(a, b), dir.resolve("dup.json"));
+        assertEquals(2, store.importFrom(dir.resolve("dup.json")));
+        assertEquals(2, store.waypoints().stream().map(w -> w.id).distinct().count());
+        assertEquals(0, store.importFrom(dir.resolve("dup.json")), "re-import is a no-op");
     }
 }

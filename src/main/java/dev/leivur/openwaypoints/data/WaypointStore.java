@@ -50,10 +50,22 @@ public final class WaypointStore {
                     if (loaded.folders == null) loaded.folders = new ArrayList<>();
                     if (loaded.waypoints == null) loaded.waypoints = new ArrayList<>();
                     this.data = loaded;
+                    repairDuplicateIds();
                 }
             }
         } catch (IOException | RuntimeException e) {
             System.err.println("[OpenWaypoints] Could not read " + file + ": " + e);
+        }
+    }
+
+    /** Files written by older versions or imported from other mods can contain duplicate ids; give them new ones. */
+    private void repairDuplicateIds() {
+        Set<String> seen = new HashSet<>();
+        for (Waypoint w : this.data.waypoints) {
+            if (w.id == null || !seen.add(w.id)) {
+                w.id = java.util.UUID.randomUUID().toString();
+                seen.add(w.id);
+            }
         }
     }
 
@@ -147,8 +159,7 @@ public final class WaypointStore {
     }
 
     /**
-     * Merges waypoints from a JSON file. Waypoints with an id (or same name and position) that already exist are
-     * skipped. Returns the number of imported waypoints.
+     * Merges waypoints from a JSON file. Waypoints with the same name and position that already exist are skipped. Returns the number of imported waypoints.
      */
     public int importFrom(Path source) throws IOException {
         Data in = GSON.fromJson(Files.readString(source), Data.class);
@@ -163,6 +174,9 @@ public final class WaypointStore {
         int imported = 0;
         for (Waypoint w : in.waypoints) {
             if (!exists(w)) {
+                if (w.id == null || this.data.waypoints.stream().anyMatch(o -> o.id.equals(w.id))) {
+                    w.id = java.util.UUID.randomUUID().toString();
+                }
                 if (w.folderId != null && folder(w.folderId) == null) w.folderId = null;
                 this.data.waypoints.add(w);
                 imported++;
@@ -183,8 +197,8 @@ public final class WaypointStore {
 
     private boolean exists(Waypoint candidate) {
         for (Waypoint w : this.data.waypoints) {
-            if (w.id.equals(candidate.id) || (w.name.equals(candidate.name) && w.x == candidate.x && w.y == candidate.y
-                    && w.z == candidate.z && w.dimension.equals(candidate.dimension))) {
+            if (w.name.equals(candidate.name) && w.x == candidate.x && w.y == candidate.y
+                    && w.z == candidate.z && w.dimension.equals(candidate.dimension)) {
                 return true;
             }
         }
