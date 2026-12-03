@@ -128,6 +128,15 @@ public class WaypointGameTest implements FabricClientGameTest {
                 Waypoint far = new Waypoint("Elsewhere in the End", 5, 70, 5, "minecraft:the_end");
                 WaypointStore.get().add(far);
             });
+            context.runOnClient(mc -> {
+                var folder = WaypointStore.get().addFolder("Mining");
+                var ws = WaypointStore.get().waypoints();
+                for (Waypoint w : ws) {
+                    if (w.name.equals("Mine") || w.name.equals("Furnace")) w.folderId = folder.id;
+                    if (w.name.equals("Furnace")) w.visible = false;
+                }
+                WaypointStore.get().save();
+            });
             context.runOnClient(mc -> mc.setScreenAndShow(new WaypointListScreen()));
             context.waitForScreen(WaypointListScreen.class);
             context.takeScreenshot("3-list");

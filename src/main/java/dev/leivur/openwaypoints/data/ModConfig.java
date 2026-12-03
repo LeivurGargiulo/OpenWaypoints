@@ -36,6 +36,10 @@ public class ModConfig {
     /** Text size multiplier (stored as labelScale for compatibility). */
     public float labelScale = 1.0f;
     public float iconScale = 1.0f;
+    /** Waypoint list UI state, remembered between sessions. */
+    public String listSort = "NAME";
+    public boolean listAllDimensions = false;
+    public java.util.List<String> collapsedFolders = new java.util.ArrayList<>();
     public boolean iconThroughBlocks = false;
     public boolean showDistance = true;
     public Boldness textBoldness = Boldness.NORMAL;

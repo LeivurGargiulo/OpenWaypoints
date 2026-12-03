@@ -52,11 +52,42 @@ public class WaypointListScreen extends Screen {
     private static boolean allDimensions = false;
 
     private EditBox searchBox;
+    /** All waypoints matching the filters (used by export and show/hide all). */
     private final List<Waypoint> shown = new ArrayList<>();
+    /** What is drawn: folder headers followed by their waypoints, collapsed folders only show the header. */
+    private final List<Row> rows = new ArrayList<>();
     private int perPage;
+
+    /** One list line: a folder header (waypoint == null) or a waypoint. */
+    private record Row(String groupId, String groupName, int count, Waypoint waypoint) {
+    }
 
     public WaypointListScreen() {
         super(Component.literal("Waypoints"));
+        ModConfig c = ModConfig.get();
+        try {
+            sort = Sort.valueOf(c.listSort);
+        } catch (IllegalArgumentException e) {
+            sort = Sort.NAME;
+        }
+        allDimensions = c.listAllDimensions;
+    }
+
+    private static void remember() {
+        ModConfig c = ModConfig.get();
+        c.listSort = sort.name();
+        c.listAllDimensions = allDimensions;
+        ModConfig.save();
+    }
+
+    private static boolean collapsed(String groupId) {
+        return ModConfig.get().collapsedFolders.contains(groupId);
+    }
+
+    private static void toggleCollapsed(String groupId) {
+        var list = ModConfig.get().collapsedFolders;
+        if (!list.remove(groupId)) list.add(groupId);
+        ModConfig.save();
     }
 
     @Override
@@ -75,6 +106,7 @@ public class WaypointListScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal("Sort: " + sort.label), b -> {
             sort = Sort.values()[(sort.ordinal() + 1) % Sort.values().length];
+            remember();
             rebuild();
         }).bounds(left + 104, 24, 80, 20).build());
 
@@ -91,6 +123,7 @@ public class WaypointListScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.literal(allDimensions ? "All dims" : "Here"), b -> {
             allDimensions = !allDimensions;
+            remember();
             page = 0;
             rebuild();
         }).bounds(left + 266, 24, 74, 20).build());
@@ -98,15 +131,31 @@ public class WaypointListScreen extends Screen {
         this.perPage = Math.max(1, (this.height - LIST_TOP - 52) / ROW_H);
         this.shown.clear();
         this.shown.addAll(filtered());
-        int pages = Math.max(1, (this.shown.size() + this.perPage - 1) / this.perPage);
+        buildRows();
+        int pages = Math.max(1, (this.rows.size() + this.perPage - 1) / this.perPage);
         page = Math.min(page, pages - 1);
 
         int from = page * this.perPage;
-        int to = Math.min(this.shown.size(), from + this.perPage);
+        int to = Math.min(this.rows.size(), from + this.perPage);
+        int bx = left + 340 - 134;
         for (int i = from; i < to; i++) {
-            Waypoint w = this.shown.get(i);
+            Row row = this.rows.get(i);
             int y = LIST_TOP + (i - from) * ROW_H;
-            int bx = left + 340 - 134;
+            if (row.waypoint() == null) {
+                String arrow = collapsed(row.groupId()) ? "> " : "v ";
+                this.addRenderableWidget(Button.builder(Component.literal(arrow + row.groupName() + " (" + row.count() + ")"), b -> {
+                    toggleCollapsed(row.groupId());
+                    rebuild();
+                }).bounds(left, y, 200, 20).build());
+                boolean anyVisible = this.shown.stream().anyMatch(w -> groupOf(w).equals(row.groupId()) && w.visible);
+                this.addRenderableWidget(Button.builder(Component.literal(anyVisible ? "Hide all" : "Show all"), b -> {
+                    for (Waypoint w : this.shown) if (groupOf(w).equals(row.groupId())) w.visible = !anyVisible;
+                    WaypointStore.get().save();
+                    rebuild();
+                }).bounds(bx, y, 68, 20).build());
+                continue;
+            }
+            Waypoint w = row.waypoint();
             this.addRenderableWidget(Button.builder(Component.literal(w.visible ? "Hide" : "Show"), b -> {
                 w.visible = !w.visible;
                 WaypointStore.get().save();
@@ -182,6 +231,26 @@ public class WaypointListScreen extends Screen {
         for (Waypoint w : this.shown) w.visible = visible;
         WaypointStore.get().save();
         rebuild();
+    }
+
+    private static String groupOf(Waypoint w) {
+        return w.folderId != null && WaypointStore.get().folder(w.folderId) != null ? w.folderId : "";
+    }
+
+    /** Groups the filtered waypoints by folder (folders in creation order, then "No folder"), keeping the sort order. */
+    private void buildRows() {
+        this.rows.clear();
+        List<Folder> groups = new ArrayList<>(WaypointStore.get().folders());
+        groups.add(null);
+        for (Folder f : groups) {
+            String id = f == null ? "" : f.id;
+            List<Waypoint> members = this.shown.stream().filter(w -> groupOf(w).equals(id)).toList();
+            if (members.isEmpty()) continue;
+            this.rows.add(new Row(id, f == null ? "No folder" : f.name, members.size(), null));
+            if (!collapsed(id)) {
+                for (Waypoint w : members) this.rows.add(new Row(id, "", 0, w));
+            }
+        }
     }
 
     private void rebuild() {
@@ -273,34 +342,42 @@ public class WaypointListScreen extends Screen {
         graphics.centeredText(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);
 
         int from = page * this.perPage;
-        int to = Math.min(this.shown.size(), from + this.perPage);
+        int to = Math.min(this.rows.size(), from + this.perPage);
         String dim = this.minecraft.level != null ? this.minecraft.level.dimension().identifier().toString() : "";
         for (int i = from; i < to; i++) {
-            Waypoint w = this.shown.get(i);
+            Row row = this.rows.get(i);
+            if (row.waypoint() == null) continue; // headers are buttons
+            Waypoint w = row.waypoint();
             int y = LIST_TOP + (i - from) * ROW_H;
             int color = 0xFF000000 | w.color;
-            int alpha = w.visible ? 0xFFFFFFFF : 0xFF777777;
             ItemStack stack = WaypointRenderer.stackFor(w);
-            int tx = left;
+            int tx = left + 8;
+            int nameWidth;
             if (!stack.isEmpty()) {
-                graphics.item(stack, left, y + 1);
-                graphics.text(this.font, w.name, left + 20, y + 2, w.visible ? color : 0xFF777777);
-                tx = left + 20;
+                graphics.item(stack, tx, y + 1);
+                graphics.text(this.font, w.name, tx + 20, y + 2, color);
+                nameWidth = this.font.width(w.name);
+                tx += 20;
             } else {
-                graphics.text(this.font, w.icon + " " + w.name, left, y + 2, w.visible ? color : 0xFF777777);
+                String label = w.icon + " " + w.name;
+                graphics.text(this.font, label, tx, y + 2, color);
+                nameWidth = this.font.width(label);
             }
-            int[] xz = Dimensions.project(w, dim, ModConfig.get().convertDimensions);
+            if (!w.visible) {
+                // Hidden waypoints keep their colour and get a small gray x after the name.
+                graphics.text(this.font, "×", tx + nameWidth + 4, y + 2, 0xFF888888);
+            }
             String where = w.x + ", " + w.y + ", " + w.z;
             if (allDimensions && !w.dimension.equals(dim)) where += "  [" + Dimensions.shortName(w.dimension) + "]";
             double d = distanceTo(w);
             String dist = d == Double.MAX_VALUE ? "" : "  " + Math.round(d) + "m";
-            graphics.text(this.font, where + dist, tx, y + 12, alpha == 0xFFFFFFFF ? 0xFFAAAAAA : 0xFF666666);
+            graphics.text(this.font, where + dist, tx, y + 12, 0xFFAAAAAA);
         }
         if (this.shown.isEmpty()) {
             graphics.centeredText(this.font, "No waypoints here. Press \"Here\", \"At coords\" or the quick-add key.",
                     this.width / 2, LIST_TOP + 10, 0xFFAAAAAA);
         }
-        int pages = Math.max(1, (this.shown.size() + this.perPage - 1) / this.perPage);
+        int pages = Math.max(1, (this.rows.size() + this.perPage - 1) / this.perPage);
         graphics.text(this.font, (page + 1) + "/" + pages, left + 300, this.height - 38, 0xFFAAAAAA);
     }
 
