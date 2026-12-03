@@ -49,3 +49,12 @@ Open them from Mod Menu, or with the **Options** button in the waypoint list: sh
 ```
 
 MIT licensed.
+
+## API for other mods
+`dev.leivur.openwaypoints.api.OpenWaypointsApi` is a small read-only API (client side) for mods that want to use your waypoints:
+
+- `flyable()`: waypoints of the dimension the player is in (coordinates converted if the Overworld/Nether x8 option is on)
+- `find(name)`: one of those by name, case-insensitive
+- `dimensionOfOther(name)`: the dimension of a same-named waypoint that is **not** usable from here, or `null`
+
+Add it as a compile-only dependency (`dev.leivur:openwaypoints`, publish to your local Maven with `./gradlew publishToMavenLocal`) and keep it optional by checking `FabricLoader.getInstance().isModLoaded("openwaypoints")` before touching the API classes.

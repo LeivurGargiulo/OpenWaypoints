@@ -1,7 +1,9 @@
 plugins {
     id("net.fabricmc.fabric-loom") version "1.14-SNAPSHOT"
+    `maven-publish`
 }
 
+group = "dev.leivur"
 version = "${property("mod.version")}+${property("deps.minecraft")}"
 base.archivesName = "openwaypoints"
 
@@ -45,5 +47,14 @@ fabricApi {
         enableClientGameTests = true
         eula = true
         clearRunDirectory = true
+    }
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            artifactId = "openwaypoints"
+            from(components["java"])
+        }
     }
 }
