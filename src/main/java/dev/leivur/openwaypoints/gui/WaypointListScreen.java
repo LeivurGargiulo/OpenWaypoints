@@ -72,13 +72,12 @@ public class WaypointListScreen extends Screen {
         } catch (IllegalArgumentException e) {
             sort = Sort.NAME;
         }
-        dimFilter = c.listDimension == null ? "here" : c.listDimension;
+        dimFilter = "here"; // always open on the dimension you are in; a remembered Overworld filter looked wrong in the Nether
     }
 
     private static void remember() {
         ModConfig c = ModConfig.get();
         c.listSort = sort.name();
-        c.listDimension = dimFilter;
         ModConfig.save();
     }
 
