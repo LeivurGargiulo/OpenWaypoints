@@ -96,8 +96,9 @@ public class DropdownScreen<T> extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int index = indexAt(event.x(), event.y());
-            this.minecraft.setScreenAndShow(this.parent);
+            // Apply the choice first: showing the parent rebuilds its widgets from the state the callback changes.
             if (index >= 0) this.onSelect.accept(this.options.get(index).value());
+            this.minecraft.setScreenAndShow(this.parent);
             return true;
         }
         return super.mouseClicked(event, doubleClick);

@@ -51,6 +51,8 @@ public class WaypointListScreen extends Screen {
     /** false = only the current dimension (default). */
     private static String dimFilter = "here";
     /** Ids of the waypoints ticked for a bulk move. */
+    /** Tick boxes (and Sel buttons) only show while this is on. */
+    private static boolean selectMode = false;
     private static final java.util.Set<String> selected = new java.util.HashSet<>();
 
     private EditBox searchBox;
@@ -166,10 +168,10 @@ public class WaypointListScreen extends Screen {
                 this.addRenderableWidget(Button.builder(headerText, b -> {
                     toggleCollapsed(row.groupId());
                     rebuild();
-                }).bounds(left, y, 166, 20).build());
+                }).bounds(left, y, selectMode ? 166 : 198, 20).build());
                 List<Waypoint> members = this.shown.stream().filter(w -> groupOf(w).equals(row.groupId())).toList();
                 boolean allSelected = members.stream().allMatch(w -> selected.contains(w.id));
-                this.addRenderableWidget(Button.builder(Component.literal(allSelected ? "None" : "Sel"), b -> {
+                if (selectMode) this.addRenderableWidget(Button.builder(Component.literal(allSelected ? "None" : "Sel"), b -> {
                     for (Waypoint w : members) {
                         if (allSelected) selected.remove(w.id);
                         else selected.add(w.id);
@@ -185,7 +187,7 @@ public class WaypointListScreen extends Screen {
                 continue;
             }
             Waypoint w = row.waypoint();
-            this.addRenderableWidget(Button.builder(Component.literal(selected.contains(w.id) ? "x" : ""), b -> {
+            if (selectMode) this.addRenderableWidget(Button.builder(Component.literal(selected.contains(w.id) ? "x" : ""), b -> {
                 if (!selected.remove(w.id)) selected.add(w.id);
                 rebuild();
             }).bounds(left, y + 2, 16, 16).build());
@@ -233,9 +235,21 @@ public class WaypointListScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Folders"),
                 b -> this.minecraft.setScreenAndShow(new FolderManagerScreen(this))).bounds(left + 166, by, 56, 20).build());
         selected.removeIf(id -> WaypointStore.get().waypoints().stream().noneMatch(w -> w.id.equals(id)));
-        Button move = this.addRenderableWidget(Button.builder(Component.literal("Move (" + selected.size() + ")"),
-                b -> openMoveMenu(left + 226, by)).bounds(left + 226, by, 62, 20).build());
-        move.active = !selected.isEmpty();
+        if (selectMode) {
+            Button move = this.addRenderableWidget(Button.builder(Component.literal("Move (" + selected.size() + ")"),
+                    b -> openMoveMenu(left + 226, by)).bounds(left + 226, by, 62, 20).build());
+            move.active = !selected.isEmpty();
+            this.addRenderableWidget(Button.builder(Component.literal("x"), b -> {
+                selectMode = false;
+                selected.clear();
+                rebuild();
+            }).bounds(left + 290, by, 20, 20).build());
+        } else {
+            this.addRenderableWidget(Button.builder(Component.literal("Select"), b -> {
+                selectMode = true;
+                rebuild();
+            }).bounds(left + 226, by, 62, 20).build());
+        }
 
         int by2 = this.height - 22;
         this.addRenderableWidget(Button.builder(Component.literal("Export"), b -> export())
@@ -289,6 +303,7 @@ public class WaypointListScreen extends Screen {
         this.minecraft.setScreenAndShow(new DropdownScreen<>(this, x, y, 120, options, "", id -> {
             WaypointStore.get().setFolder(picked, id.isEmpty() ? null : WaypointStore.get().folder(id));
             selected.clear();
+            selectMode = false;
         }));
     }
 
@@ -419,7 +434,7 @@ public class WaypointListScreen extends Screen {
             int y = LIST_TOP + (i - from) * ROW_H;
             int color = 0xFF000000 | w.color;
             ItemStack stack = WaypointRenderer.stackFor(w);
-            int tx = left + 22;
+            int tx = left + (selectMode ? 22 : 2);
             int nameWidth;
             if (!stack.isEmpty()) {
                 graphics.item(stack, tx, y + 1);
@@ -446,7 +461,7 @@ public class WaypointListScreen extends Screen {
                     this.width / 2, LIST_TOP + 10, 0xFFAAAAAA);
         }
         int pages = Math.max(1, (this.rows.size() + this.perPage - 1) / this.perPage);
-        graphics.text(this.font, (page + 1) + "/" + pages, left + 300, this.height - 38, 0xFFAAAAAA);
+        graphics.text(this.font, (page + 1) + "/" + pages, left + 316, this.height - 38, 0xFFAAAAAA);
     }
 
     @Override
