@@ -50,7 +50,8 @@ public class WaypointListScreen extends Screen {
     private static int page = 0;
     /** false = only the current dimension (default). */
     private static String dimFilter = "here";
-    private static final String[] DIM_CYCLE = {"here", Dimensions.OVERWORLD, Dimensions.NETHER, Dimensions.END, "all"};
+    /** Ids of the waypoints ticked for a bulk move. */
+    private static final java.util.Set<String> selected = new java.util.HashSet<>();
 
     private EditBox searchBox;
     /** All waypoints matching the filters (used by export and show/hide all). */
@@ -60,7 +61,7 @@ public class WaypointListScreen extends Screen {
     private int perPage;
 
     /** One list line: a folder header (waypoint == null) or a waypoint. */
-    private record Row(String groupId, String groupName, int count, Waypoint waypoint) {
+    private record Row(String groupId, Folder folder, int count, Waypoint waypoint) {
     }
 
     public WaypointListScreen() {
@@ -71,7 +72,7 @@ public class WaypointListScreen extends Screen {
         } catch (IllegalArgumentException e) {
             sort = Sort.NAME;
         }
-        dimFilter = java.util.Arrays.asList(DIM_CYCLE).contains(c.listDimension) ? c.listDimension : "here";
+        dimFilter = c.listDimension == null ? "here" : c.listDimension;
     }
 
     private static void remember() {
@@ -105,30 +106,42 @@ public class WaypointListScreen extends Screen {
         });
         this.addRenderableWidget(this.searchBox);
 
-        this.addRenderableWidget(Button.builder(Component.literal("Sort: " + sort.label), b -> {
-            sort = Sort.values()[(sort.ordinal() + 1) % Sort.values().length];
-            remember();
-            rebuild();
+        List<Folder> viewFolders = viewFolders();
+        if (folderFilter != null && !folderFilter.isEmpty() && viewFolders.stream().noneMatch(f -> f.id.equals(folderFilter))) {
+            folderFilter = null; // the chosen folder is not in the dimension being viewed
+        }
+
+        this.addRenderableWidget(Button.builder(Component.literal("Sort: " + sort.label + " ▼"), b -> {
+            List<DropdownScreen.Option<Sort>> options = new ArrayList<>();
+            for (Sort so : Sort.values()) options.add(new DropdownScreen.Option<>(Component.literal(so.label), so));
+            this.minecraft.setScreenAndShow(new DropdownScreen<>(this, left + 104, 24, 80, options, sort, v -> {
+                sort = v;
+                remember();
+            }));
         }).bounds(left + 104, 24, 80, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal(folderLabel()), b -> {
-            List<String> options = new ArrayList<>();
-            options.add(null);
-            options.add("");
-            for (Folder f : WaypointStore.get().folders()) options.add(f.id);
-            int i = options.indexOf(folderFilter);
-            folderFilter = options.get((i + 1) % options.size());
-            page = 0;
-            rebuild();
+        this.addRenderableWidget(Button.builder(Component.literal(folderLabel() + " ▼"), b -> {
+            List<DropdownScreen.Option<String>> options = new ArrayList<>();
+            options.add(new DropdownScreen.Option<>(Component.literal("All folders"), "*"));
+            options.add(new DropdownScreen.Option<>(Component.literal("No folder"), ""));
+            for (Folder f : viewFolders) {
+                String name = dimFilter.equals("all") ? f.name + " [" + Dimensions.shortName(f.dimension) + "]" : f.name;
+                options.add(new DropdownScreen.Option<>(Component.literal(name), f.id));
+            }
+            this.minecraft.setScreenAndShow(new DropdownScreen<>(this, left + 188, 24, 120, options,
+                    folderFilter == null ? "*" : folderFilter, v -> {
+                folderFilter = v.equals("*") ? null : v;
+                page = 0;
+            }));
         }).bounds(left + 188, 24, 74, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal(dimLabel()), b -> {
-            int i = java.util.Arrays.asList(DIM_CYCLE).indexOf(dimFilter);
-            dimFilter = DIM_CYCLE[(i + 1) % DIM_CYCLE.length];
-            remember();
-            page = 0;
-            rebuild();
-        }).bounds(left + 266, 24, 74, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal(DimensionChoice.label(dimFilter) + " ▼"), b ->
+                this.minecraft.setScreenAndShow(new DropdownScreen<>(this, left + 266, 24, 110, DimensionChoice.options(true),
+                        dimFilter, v -> {
+                    dimFilter = v;
+                    remember();
+                    page = 0;
+                }))).bounds(left + 266, 24, 74, 20).build());
 
         this.perPage = Math.max(1, (this.height - LIST_TOP - 52) / ROW_H);
         this.shown.clear();
@@ -145,10 +158,25 @@ public class WaypointListScreen extends Screen {
             int y = LIST_TOP + (i - from) * ROW_H;
             if (row.waypoint() == null) {
                 String arrow = collapsed(row.groupId()) ? "> " : "v ";
-                this.addRenderableWidget(Button.builder(Component.literal(arrow + row.groupName() + " (" + row.count() + ")"), b -> {
+                String groupName = row.folder() == null ? "No folder" : row.folder().name;
+                if (row.folder() != null && dimFilter.equals("all")) groupName += " [" + Dimensions.shortName(row.folder().dimension) + "]";
+                Component headerText = Component.literal(arrow + groupName + " (" + row.count() + ")");
+                if (row.folder() != null && row.folder().color != 0) {
+                    headerText = headerText.copy().withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(row.folder().color));
+                }
+                this.addRenderableWidget(Button.builder(headerText, b -> {
                     toggleCollapsed(row.groupId());
                     rebuild();
-                }).bounds(left, y, 200, 20).build());
+                }).bounds(left, y, 166, 20).build());
+                List<Waypoint> members = this.shown.stream().filter(w -> groupOf(w).equals(row.groupId())).toList();
+                boolean allSelected = members.stream().allMatch(w -> selected.contains(w.id));
+                this.addRenderableWidget(Button.builder(Component.literal(allSelected ? "None" : "Sel"), b -> {
+                    for (Waypoint w : members) {
+                        if (allSelected) selected.remove(w.id);
+                        else selected.add(w.id);
+                    }
+                    rebuild();
+                }).bounds(left + 168, y, 30, 20).build());
                 boolean anyVisible = this.shown.stream().anyMatch(w -> groupOf(w).equals(row.groupId()) && w.visible);
                 this.addRenderableWidget(Button.builder(Component.literal(anyVisible ? "Hide all" : "Show all"), b -> {
                     for (Waypoint w : this.shown) if (groupOf(w).equals(row.groupId())) w.visible = !anyVisible;
@@ -158,6 +186,10 @@ public class WaypointListScreen extends Screen {
                 continue;
             }
             Waypoint w = row.waypoint();
+            this.addRenderableWidget(Button.builder(Component.literal(selected.contains(w.id) ? "x" : ""), b -> {
+                if (!selected.remove(w.id)) selected.add(w.id);
+                rebuild();
+            }).bounds(left, y + 2, 16, 16).build());
             this.addRenderableWidget(Button.builder(Component.literal(w.visible ? "Hide" : "Show"), b -> {
                 w.visible = !w.visible;
                 WaypointStore.get().save();
@@ -199,20 +231,12 @@ public class WaypointListScreen extends Screen {
             }
             this.minecraft.setScreenAndShow(new WaypointEditScreen(this, w, true));
         }).bounds(left + 98, by, 64, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("+ Folder"), b -> this.minecraft.setScreenAndShow(
-                new TextPromptScreen(this, "Folder name", "", name -> WaypointStore.get().addFolder(name))))
-                .bounds(left + 166, by, 56, 20).build());
-        Button delFolder = this.addRenderableWidget(Button.builder(Component.literal("- Folder"), b -> {
-            Folder f = WaypointStore.get().folder(folderFilter);
-            if (f != null) {
-                this.minecraft.setScreenAndShow(new ConfirmDeleteScreen(this,
-                        "Delete folder \"" + f.name + "\"? Its waypoints are kept.", () -> {
-                    WaypointStore.get().deleteFolder(f);
-                    folderFilter = null;
-                }));
-            }
-        }).bounds(left + 226, by, 56, 20).build());
-        delFolder.active = WaypointStore.get().folder(folderFilter) != null;
+        this.addRenderableWidget(Button.builder(Component.literal("Folders"),
+                b -> this.minecraft.setScreenAndShow(new FolderManagerScreen(this))).bounds(left + 166, by, 56, 20).build());
+        selected.removeIf(id -> WaypointStore.get().waypoints().stream().noneMatch(w -> w.id.equals(id)));
+        Button move = this.addRenderableWidget(Button.builder(Component.literal("Move (" + selected.size() + ")"),
+                b -> openMoveMenu(left + 226, by)).bounds(left + 226, by, 62, 20).build());
+        move.active = !selected.isEmpty();
 
         int by2 = this.height - 22;
         this.addRenderableWidget(Button.builder(Component.literal("Export"), b -> export())
@@ -236,14 +260,37 @@ public class WaypointListScreen extends Screen {
         rebuild();
     }
 
-    private static String dimLabel() {
-        return switch (dimFilter) {
-            case "here" -> "Here";
-            case "all" -> "All dims";
-            case Dimensions.OVERWORLD -> "Overworld";
-            case Dimensions.NETHER -> "Nether";
-            default -> "End";
-        };
+    /** Folders that belong to the dimension(s) being viewed. */
+    private List<Folder> viewFolders() {
+        List<Folder> out = new ArrayList<>();
+        for (Folder f : WaypointStore.get().folders()) {
+            boolean show = switch (dimFilter) {
+                case "all" -> true;
+                case "here" -> f.dimension.equals(currentDimension());
+                default -> f.dimension.equals(dimFilter);
+            };
+            if (show) out.add(f);
+        }
+        return out;
+    }
+
+    /** Moves the ticked waypoints into a folder; only folders of their dimension are offered. */
+    private void openMoveMenu(int x, int y) {
+        List<Waypoint> picked = WaypointStore.get().waypoints().stream().filter(w -> selected.contains(w.id)).toList();
+        var dims = picked.stream().map(w -> w.dimension).distinct().toList();
+        List<DropdownScreen.Option<String>> options = new ArrayList<>();
+        options.add(new DropdownScreen.Option<>(Component.literal("No folder"), ""));
+        if (dims.size() == 1) {
+            for (Folder f : WaypointStore.get().foldersIn(dims.get(0))) {
+                options.add(new DropdownScreen.Option<>(Component.literal(f.name), f.id));
+            }
+        } else {
+            message("The ticked waypoints are in different dimensions: they can only be moved out of folders.");
+        }
+        this.minecraft.setScreenAndShow(new DropdownScreen<>(this, x, y, 120, options, "", id -> {
+            WaypointStore.get().setFolder(picked, id.isEmpty() ? null : WaypointStore.get().folder(id));
+            selected.clear();
+        }));
     }
 
     private boolean matchesDimension(Waypoint w) {
@@ -255,21 +302,22 @@ public class WaypointListScreen extends Screen {
     }
 
     private static String groupOf(Waypoint w) {
-        return w.folderId != null && WaypointStore.get().folder(w.folderId) != null ? w.folderId : "";
+        Folder f = WaypointStore.get().folder(w.folderId);
+        return f != null && w.dimension.equals(f.dimension) ? f.id : "";
     }
 
     /** Groups the filtered waypoints by folder (folders in creation order, then "No folder"), keeping the sort order. */
     private void buildRows() {
         this.rows.clear();
-        List<Folder> groups = new ArrayList<>(WaypointStore.get().folders());
+        List<Folder> groups = new ArrayList<>(viewFolders());
         groups.add(null);
         for (Folder f : groups) {
             String id = f == null ? "" : f.id;
             List<Waypoint> members = this.shown.stream().filter(w -> groupOf(w).equals(id)).toList();
             if (members.isEmpty()) continue;
-            this.rows.add(new Row(id, f == null ? "No folder" : f.name, members.size(), null));
+            this.rows.add(new Row(id, f, members.size(), null));
             if (!collapsed(id)) {
-                for (Waypoint w : members) this.rows.add(new Row(id, "", 0, w));
+                for (Waypoint w : members) this.rows.add(new Row(id, f, 0, w));
             }
         }
     }
@@ -372,7 +420,7 @@ public class WaypointListScreen extends Screen {
             int y = LIST_TOP + (i - from) * ROW_H;
             int color = 0xFF000000 | w.color;
             ItemStack stack = WaypointRenderer.stackFor(w);
-            int tx = left + 8;
+            int tx = left + 22;
             int nameWidth;
             if (!stack.isEmpty()) {
                 graphics.item(stack, tx, y + 1);

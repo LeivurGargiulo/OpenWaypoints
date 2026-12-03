@@ -129,7 +129,7 @@ public class WaypointGameTest implements FabricClientGameTest {
                 WaypointStore.get().add(far);
             });
             context.runOnClient(mc -> {
-                var folder = WaypointStore.get().addFolder("Mining");
+                var folder = WaypointStore.get().addFolder("Mining", "minecraft:overworld");
                 var ws = WaypointStore.get().waypoints();
                 for (Waypoint w : ws) {
                     if (w.name.equals("Mine") || w.name.equals("Furnace")) w.folderId = folder.id;
@@ -140,18 +140,21 @@ public class WaypointGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.setScreenAndShow(new WaypointListScreen()));
             context.waitForScreen(WaypointListScreen.class);
             context.takeScreenshot("3-list");
-            context.runOnClient(mc -> {
-                var screen = mc.gui.screen();
-                int l = mc.getWindow().getGuiScaledWidth() / 2 - 170;
-                var ev = new net.minecraft.client.input.MouseButtonEvent(l + 266 + 20, 24 + 10,
-                        new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
-                for (int i = 0; i < 3; i++) { // Here -> Overworld -> Nether -> End
-                    mc.gui.screen().mouseClicked(ev, false);
-                    mc.gui.screen().mouseReleased(ev);
-                }
-            });
+            // Open the dimension dropdown with a click and pick "End".
+            context.runOnClient(mc -> click(mc, mc.getWindow().getGuiScaledWidth() / 2 - 170 + 266 + 20, 34));
+            context.waitForScreen(dev.leivur.openwaypoints.gui.DropdownScreen.class);
+            context.waitTicks(2);
+            context.takeScreenshot("3a-dimension-dropdown");
+            context.runOnClient(mc -> click(mc, mc.getWindow().getGuiScaledWidth() / 2 - 170 + 266 + 20, 44 + 16 * 3 + 8));
+            context.waitForScreen(WaypointListScreen.class);
             context.waitTicks(3);
             context.takeScreenshot("3a-list-end");
+            // Folder manager.
+            context.runOnClient(mc -> mc.setScreenAndShow(new dev.leivur.openwaypoints.gui.FolderManagerScreen(mc.gui.screen())));
+            context.waitForScreen(dev.leivur.openwaypoints.gui.FolderManagerScreen.class);
+            context.takeScreenshot("3d-folder-manager");
+            context.runOnClient(mc -> mc.setScreenAndShow(new WaypointListScreen()));
+            context.waitForScreen(WaypointListScreen.class);
             context.runOnClient(mc -> mc.setScreenAndShow(new dev.leivur.openwaypoints.gui.ConfirmDeleteScreen(
                     mc.gui.screen(), "Delete \"Home base\"?", () -> {})));
             context.waitForScreen(dev.leivur.openwaypoints.gui.ConfirmDeleteScreen.class);
@@ -226,5 +229,12 @@ public class WaypointGameTest implements FabricClientGameTest {
             }
             context.takeScreenshot("5-final");
         }
+    }
+
+    private static void click(net.minecraft.client.Minecraft mc, double x, double y) {
+        var ev = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(
+                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
+        mc.gui.screen().mouseClicked(ev, false);
+        mc.gui.screen().mouseReleased(ev);
     }
 }

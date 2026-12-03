@@ -56,7 +56,7 @@ class CoreTest {
     void exportImportRoundTrip(@TempDir Path dir) throws Exception {
         WaypointStore store = WaypointStore.get();
         store.unload();
-        Folder f = store.addFolder("Bases");
+        Folder f = store.addFolder("Bases", Dimensions.OVERWORLD);
         Waypoint w = new Waypoint("Home", 1, 2, 3, Dimensions.OVERWORLD);
         w.folderId = f.id;
         store.add(w);
@@ -146,5 +146,51 @@ class CoreTest {
         assertEquals("minecraft:the_nether", r.dimension());
         assertEquals(null, dev.leivur.openwaypoints.data.CoordParser.parse("hello world"));
         assertEquals(null, dev.leivur.openwaypoints.data.CoordParser.parse(null));
+    }
+
+    @Test
+    void oldFoldersAreSplitPerDimension(@TempDir Path dir) throws Exception {
+        WaypointStore store = WaypointStore.get();
+        store.unload();
+        // A pre-1.6 file: one folder without a dimension holding 2 Overworld and 1 Nether waypoint.
+        String json = """
+                {"folders":[{"id":"f1","name":"Bases"},{"id":"f2","name":"Empty"}],
+                 "waypoints":[
+                  {"id":"a","name":"A","x":1,"y":2,"z":3,"dimension":"minecraft:overworld","folderId":"f1"},
+                  {"id":"b","name":"B","x":4,"y":5,"z":6,"dimension":"minecraft:overworld","folderId":"f1"},
+                  {"id":"c","name":"C","x":7,"y":8,"z":9,"dimension":"minecraft:the_nether","folderId":"f1"}]}""";
+        Path file = dir.resolve("old.json");
+        java.nio.file.Files.writeString(file, json);
+        assertEquals(3, store.importFrom(file));
+        assertEquals(Dimensions.OVERWORLD, store.folder("f1").dimension);
+        assertEquals(Dimensions.OVERWORLD, store.folder("f2").dimension, "empty folders default to the Overworld");
+        var nether = store.foldersIn(Dimensions.NETHER);
+        assertEquals(1, nether.size());
+        assertEquals("Bases", nether.getFirst().name);
+        var c = store.waypoints().stream().filter(w -> w.name.equals("C")).findFirst().get();
+        assertEquals(nether.getFirst().id, c.folderId);
+    }
+
+    @Test
+    void folderOperations() {
+        WaypointStore store = WaypointStore.get();
+        store.unload();
+        Folder a = store.addFolder("A", Dimensions.NETHER);
+        Folder b = store.addFolder("B", Dimensions.NETHER);
+        Folder o = store.addFolder("O", Dimensions.OVERWORLD);
+        store.moveFolder(b, -1, store.foldersIn(Dimensions.NETHER));
+        assertEquals(List.of("B", "A"), store.foldersIn(Dimensions.NETHER).stream().map(f -> f.name).toList());
+        store.moveFolder(b, -1, store.foldersIn(Dimensions.NETHER)); // already first: no-op
+        assertEquals("B", store.foldersIn(Dimensions.NETHER).getFirst().name);
+        store.renameFolder(o, "Overworld stuff");
+        store.setFolderColor(o, 0xFF0000);
+        assertEquals("Overworld stuff", store.folder(o.id).name);
+        assertEquals(0xFF0000, store.folder(o.id).color);
+        Waypoint w1 = new Waypoint("W1", 0, 0, 0, Dimensions.NETHER);
+        store.add(w1);
+        store.setFolder(List.of(w1), a);
+        assertEquals(a.id, w1.folderId);
+        store.setFolder(List.of(w1), null);
+        assertNull(w1.folderId);
     }
 }

@@ -51,6 +51,7 @@ public final class WaypointStore {
                     if (loaded.waypoints == null) loaded.waypoints = new ArrayList<>();
                     this.data = loaded;
                     repairDuplicateIds();
+                    migrateFolders();
                 }
             }
         } catch (IOException | RuntimeException e) {
@@ -119,11 +120,75 @@ public final class WaypointStore {
         return this.data.waypoints.stream().filter(w -> w.name.equalsIgnoreCase(name)).findFirst();
     }
 
-    public Folder addFolder(String name) {
-        Folder folder = new Folder(name);
+    public Folder addFolder(String name, String dimension) {
+        Folder folder = new Folder(name, dimension);
         this.data.folders.add(folder);
         save();
         return folder;
+    }
+
+    public void renameFolder(Folder folder, String name) {
+        folder.name = name;
+        save();
+    }
+
+    public void setFolderColor(Folder folder, int rgb) {
+        folder.color = rgb;
+        save();
+    }
+
+    /** Moves a folder one step up (-1) or down (+1) among {@code siblings} (the folders currently shown). */
+    public void moveFolder(Folder folder, int delta, List<Folder> siblings) {
+        int i = siblings.indexOf(folder);
+        int j = i + delta;
+        if (i < 0 || j < 0 || j >= siblings.size()) return;
+        int a = this.data.folders.indexOf(siblings.get(i));
+        int b = this.data.folders.indexOf(siblings.get(j));
+        java.util.Collections.swap(this.data.folders, a, b);
+        save();
+    }
+
+    /** Folders of one dimension, in display order. */
+    public List<Folder> foldersIn(String dimension) {
+        return this.data.folders.stream().filter(f -> dimension.equals(f.dimension)).toList();
+    }
+
+    /** Puts waypoints into a folder (null = no folder). The caller makes sure the dimensions match. */
+    public void setFolder(List<Waypoint> waypoints, @Nullable Folder folder) {
+        for (Waypoint w : waypoints) {
+            w.folderId = folder == null ? null : folder.id;
+        }
+        save();
+    }
+
+    /**
+     * Folders belong to one dimension since 1.6. Older folders take the dimension where most of their waypoints are;
+     * a folder that mixes dimensions is split into one copy per dimension.
+     */
+    private void migrateFolders() {
+        List<Folder> extra = new ArrayList<>();
+        for (Folder f : this.data.folders) {
+            if (f.dimension != null) continue;
+            java.util.Map<String, List<Waypoint>> byDim = new java.util.LinkedHashMap<>();
+            for (Waypoint w : this.data.waypoints) {
+                if (f.id.equals(w.folderId)) byDim.computeIfAbsent(w.dimension, k -> new ArrayList<>()).add(w);
+            }
+            if (byDim.isEmpty()) {
+                f.dimension = Dimensions.OVERWORLD;
+                continue;
+            }
+            String main = byDim.entrySet().stream().max(java.util.Map.Entry.comparingByValue(
+                    java.util.Comparator.comparingInt(List::size))).get().getKey();
+            f.dimension = main;
+            for (var entry : byDim.entrySet()) {
+                if (entry.getKey().equals(main)) continue;
+                Folder copy = new Folder(f.name, entry.getKey());
+                copy.color = f.color;
+                extra.add(copy);
+                for (Waypoint w : entry.getValue()) w.folderId = copy.id;
+            }
+        }
+        this.data.folders.addAll(extra);
     }
 
     public void deleteFolder(Folder folder) {
@@ -182,6 +247,7 @@ public final class WaypointStore {
                 imported++;
             }
         }
+        migrateFolders();
         save();
         return imported;
     }

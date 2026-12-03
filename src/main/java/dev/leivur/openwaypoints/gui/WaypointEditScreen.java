@@ -65,25 +65,29 @@ public class WaypointEditScreen extends Screen {
         }
 
         this.iconButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
-            int i = indexOf(Waypoint.ICONS, this.waypoint.icon);
-            this.waypoint.icon = Waypoint.ICONS[(i + 1) % Waypoint.ICONS.length];
-            refreshLabels();
+            applyFields();
+            List<DropdownScreen.Option<String>> options = new ArrayList<>();
+            for (String icon : Waypoint.ICONS) options.add(new DropdownScreen.Option<>(Component.literal(icon), icon));
+            this.minecraft.setScreenAndShow(new DropdownScreen<>(this, left, top + 124, 98, options, this.waypoint.icon,
+                    v -> this.waypoint.icon = v));
         }).bounds(left, top + 124, 98, 20).build());
 
         this.folderButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
-            List<String> ids = new ArrayList<>();
-            ids.add(null);
-            for (Folder f : WaypointStore.get().folders()) ids.add(f.id);
-            int i = ids.indexOf(this.waypoint.folderId);
-            this.waypoint.folderId = ids.get((i + 1) % ids.size());
-            refreshLabels();
+            applyFields();
+            List<DropdownScreen.Option<String>> options = new ArrayList<>();
+            options.add(new DropdownScreen.Option<>(Component.literal("No folder"), ""));
+            for (Folder f : WaypointStore.get().foldersIn(this.waypoint.dimension)) {
+                options.add(new DropdownScreen.Option<>(Component.literal(f.name), f.id));
+            }
+            this.minecraft.setScreenAndShow(new DropdownScreen<>(this, left + 102, top + 124, 98, options,
+                    this.waypoint.folderId == null ? "" : this.waypoint.folderId,
+                    v -> this.waypoint.folderId = v.isEmpty() ? null : v));
         }).bounds(left + 102, top + 124, 98, 20).build());
 
         this.dimButton = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
-            String[] dims = {Dimensions.OVERWORLD, Dimensions.NETHER, Dimensions.END};
-            int i = indexOf(dims, this.waypoint.dimension);
-            this.waypoint.dimension = this.waypoint.dimension.equals(dims[i]) ? dims[(i + 1) % dims.length] : dims[0];
-            refreshLabels();
+            applyFields();
+            this.minecraft.setScreenAndShow(new DropdownScreen<>(this, left, top + 96, 200, DimensionChoice.options(false),
+                    this.waypoint.dimension, v -> this.waypoint.dimension = v));
         }).bounds(left, top + 96, 200, 20).build());
 
         this.itemButton = this.addRenderableWidget(Button.builder(Component.literal("Item icon..."),
@@ -114,11 +118,15 @@ public class WaypointEditScreen extends Screen {
     }
 
     private void refreshLabels() {
-        this.dimButton.setMessage(Component.literal("Dimension: " + Dimensions.shortName(this.waypoint.dimension)));
-        this.iconButton.setMessage(Component.literal("Icon: " + this.waypoint.icon));
+        this.dimButton.setMessage(Component.literal("Dimension: " + DimensionChoice.label(this.waypoint.dimension) + " ▼"));
+        this.iconButton.setMessage(Component.literal("Icon: " + this.waypoint.icon + " ▼"));
         Folder f = WaypointStore.get().folder(this.waypoint.folderId);
-        if (f == null) this.waypoint.folderId = null;
-        this.folderButton.setMessage(Component.literal(f == null ? "No folder" : f.name));
+        // A folder only holds waypoints of its own dimension.
+        if (f == null || !this.waypoint.dimension.equals(f.dimension)) {
+            this.waypoint.folderId = null;
+            f = null;
+        }
+        this.folderButton.setMessage(Component.literal((f == null ? "No folder" : f.name) + " ▼"));
     }
 
     /** Fills X/Y/Z (and the dimension, if the text names one) from the clipboard, e.g. after F3+C. */
