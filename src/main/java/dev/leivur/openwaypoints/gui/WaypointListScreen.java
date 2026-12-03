@@ -2,6 +2,9 @@ package dev.leivur.openwaypoints.gui;
 
 import dev.leivur.openwaypoints.OpenWaypointsClient;
 import dev.leivur.openwaypoints.command.WaypointCommands;
+import dev.leivur.openwaypoints.api.FlightController;
+import dev.leivur.openwaypoints.api.FlightControllers;
+import dev.leivur.openwaypoints.api.FlyTargets;
 import dev.leivur.openwaypoints.data.CoordParser;
 import dev.leivur.openwaypoints.data.Dimensions;
 import dev.leivur.openwaypoints.data.Folder;
@@ -25,6 +28,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /** Main screen: searchable, sortable, folder-filtered waypoint list with paging. */
@@ -144,7 +148,8 @@ public class WaypointListScreen extends Screen {
                     page = 0;
                 }))).bounds(left + 266, 24, 74, 20).build());
 
-        this.perPage = Math.max(1, (this.height - LIST_TOP - 52) / ROW_H);
+        Optional<FlightController> flight = FlightControllers.get();
+        this.perPage = Math.max(1, (this.height - LIST_TOP - 52 - (flight.isPresent() ? 22 : 0)) / ROW_H);
         this.shown.clear();
         this.shown.addAll(filtered());
         buildRows();
@@ -205,6 +210,16 @@ public class WaypointListScreen extends Screen {
             this.addRenderableWidget(Button.builder(Component.literal("X"), b -> this.minecraft.setScreenAndShow(
                     new ConfirmDeleteScreen(this, "Delete \"" + w.name + "\"?", () -> WaypointStore.get().remove(w))))
                     .bounds(bx + 110, y, 20, 20).build());
+        }
+
+        if (flight.isPresent()) {
+            FlightController controller = flight.get();
+            int fy = this.height - 66;
+            this.addRenderableWidget(Button.builder(Component.literal("Fly to... ▼"), b -> openFlyMenu(controller, left, fy))
+                    .bounds(left, fy, 230, 20).build());
+            Button stop = this.addRenderableWidget(Button.builder(Component.literal("Stop"), b -> controller.stop())
+                    .bounds(left + 234, fy, 106, 20).build());
+            stop.active = controller.isActive();
         }
 
         int by = this.height - 44;
@@ -285,6 +300,25 @@ public class WaypointListScreen extends Screen {
             if (show) out.add(f);
         }
         return out;
+    }
+
+    /** Dropdown of this dimension's waypoints, nearest first; picking one closes the screen and starts the flight. */
+    private void openFlyMenu(FlightController controller, int x, int y) {
+        var player = this.minecraft.player;
+        var targets = FlyTargets.of(WaypointStore.get().waypoints(), currentDimension(),
+                player == null ? 0 : player.getX(), player == null ? 0 : player.getZ());
+        if (targets.isEmpty()) {
+            message("No waypoints in this dimension to fly to.");
+            return;
+        }
+        List<DropdownScreen.Option<FlyTargets.Target>> options = new ArrayList<>();
+        for (FlyTargets.Target t : targets) {
+            options.add(new DropdownScreen.Option<>(Component.literal(t.name() + "  " + Math.round(t.distance()) + "m"), t));
+        }
+        this.minecraft.setScreenAndShow(new DropdownScreen<>(this, x, y, 230, options, null, t -> {
+            this.minecraft.setScreenAndShow(null);
+            controller.flyTo(t.name(), t.x(), t.z());
+        }));
     }
 
     /** Moves the ticked waypoints into a folder; only folders of their dimension are offered. */

@@ -50,11 +50,16 @@ Open them from Mod Menu, or with the **Options** button in the waypoint list: sh
 
 MIT licensed.
 
+## Fly to (with a flight mod)
+If a flight mod that implements `FlightController` is installed (for example [OpenAutopilot](https://github.com/LeivurGargiulo/OpenAutopilot)), the waypoint list gets a **Fly to...** dropdown (waypoints of your current dimension, nearest first) and a **Stop** button. Pick a waypoint and the mod takes off, flies there and lands. Without such a mod these controls do not appear.
+
 ## API for other mods
 `dev.leivur.openwaypoints.api.OpenWaypointsApi` is a small read-only API (client side) for mods that want to use your waypoints:
 
 - `flyable()`: waypoints of the dimension the player is in (coordinates converted if the Overworld/Nether x8 option is on)
 - `find(name)`: one of those by name, case-insensitive
 - `dimensionOfOther(name)`: the dimension of a same-named waypoint that is **not** usable from here, or `null`
+
+`FlightController` (registered as the Fabric entrypoint `openwaypoints:flight`) lets a flight mod plug into the list: `flyTo(name, x, z)`, `isActive()`, `stop()`.
 
 Add it as a compile-only dependency (`dev.leivur:openwaypoints`, publish to your local Maven with `./gradlew publishToMavenLocal`) and keep it optional by checking `FabricLoader.getInstance().isModLoaded("openwaypoints")` before touching the API classes.
