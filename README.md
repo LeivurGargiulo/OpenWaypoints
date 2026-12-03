@@ -14,7 +14,7 @@ An independent, from-scratch alternative inspired by the feature set of wWaypoin
 - Searchable and sortable list (name, distance, newest) with a folder filter
 - Waypoints are stored per world/server and per dimension; Overworld and Nether coordinates are converted (x8)
 - **Add by coordinates**: the **At coords** button in the list opens the editor prefilled from your clipboard (works with F3+C, `x y z`, `x: 1 y: 2 z: 3`); the editor also has a **Paste** button, a dimension picker and **Duplicate**. **Show all / Hide all** apply to the current filter.
-- **Grouped list**: waypoints are grouped under their folder; click a folder header to collapse or expand it, and use its **Hide all / Show all** to toggle the whole folder in the world. Hidden waypoints keep their colour and show a small gray x. Sort order, the Here/All dims filter and collapsed folders are remembered between sessions.
+- **Grouped list**: waypoints are grouped under their folder; click a folder header to collapse or expand it, and use its **Hide all / Show all** to toggle the whole folder in the world. Hidden waypoints keep their colour and show a small gray x. Sort order, the dimension filter (Here, Overworld, Nether, End, All dims; every waypoint can be edited from any dimension, and **At coords** creates in the dimension you are viewing) and collapsed folders are remembered between sessions.
 - **Share in chat**: one click sends a waypoint as plain text. Players with the mod get a clickable `[+ Add]`; others just read the coordinates. Works on any server.
 - **Share as a file**: export to JSON, import from JSON
 

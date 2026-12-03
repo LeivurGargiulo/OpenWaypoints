@@ -38,7 +38,8 @@ public class ModConfig {
     public float iconScale = 1.0f;
     /** Waypoint list UI state, remembered between sessions. */
     public String listSort = "NAME";
-    public boolean listAllDimensions = false;
+    /** "here" (current dimension), "all", or a dimension id such as minecraft:the_nether. */
+    public String listDimension = "here";
     public java.util.List<String> collapsedFolders = new java.util.ArrayList<>();
     public boolean iconThroughBlocks = false;
     public boolean showDistance = true;

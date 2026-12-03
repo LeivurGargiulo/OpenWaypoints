@@ -49,7 +49,8 @@ public class WaypointListScreen extends Screen {
     private static String folderFilter = null;
     private static int page = 0;
     /** false = only the current dimension (default). */
-    private static boolean allDimensions = false;
+    private static String dimFilter = "here";
+    private static final String[] DIM_CYCLE = {"here", Dimensions.OVERWORLD, Dimensions.NETHER, Dimensions.END, "all"};
 
     private EditBox searchBox;
     /** All waypoints matching the filters (used by export and show/hide all). */
@@ -70,13 +71,13 @@ public class WaypointListScreen extends Screen {
         } catch (IllegalArgumentException e) {
             sort = Sort.NAME;
         }
-        allDimensions = c.listAllDimensions;
+        dimFilter = java.util.Arrays.asList(DIM_CYCLE).contains(c.listDimension) ? c.listDimension : "here";
     }
 
     private static void remember() {
         ModConfig c = ModConfig.get();
         c.listSort = sort.name();
-        c.listAllDimensions = allDimensions;
+        c.listDimension = dimFilter;
         ModConfig.save();
     }
 
@@ -121,8 +122,9 @@ public class WaypointListScreen extends Screen {
             rebuild();
         }).bounds(left + 188, 24, 74, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal(allDimensions ? "All dims" : "Here"), b -> {
-            allDimensions = !allDimensions;
+        this.addRenderableWidget(Button.builder(Component.literal(dimLabel()), b -> {
+            int i = java.util.Arrays.asList(DIM_CYCLE).indexOf(dimFilter);
+            dimFilter = DIM_CYCLE[(i + 1) % DIM_CYCLE.length];
             remember();
             page = 0;
             rebuild();
@@ -186,6 +188,7 @@ public class WaypointListScreen extends Screen {
                 .bounds(left + 48, by, 46, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("At coords"), b -> {
             Waypoint w = OpenWaypointsClient.createHere("Waypoint");
+            if (!dimFilter.equals("here") && !dimFilter.equals("all")) w.dimension = dimFilter;
             // Start from the clipboard if it holds coordinates (e.g. F3+C), otherwise from the player's position.
             CoordParser.Result r = CoordParser.parse(this.minecraft.keyboardHandler.getClipboard());
             if (r != null) {
@@ -233,6 +236,24 @@ public class WaypointListScreen extends Screen {
         rebuild();
     }
 
+    private static String dimLabel() {
+        return switch (dimFilter) {
+            case "here" -> "Here";
+            case "all" -> "All dims";
+            case Dimensions.OVERWORLD -> "Overworld";
+            case Dimensions.NETHER -> "Nether";
+            default -> "End";
+        };
+    }
+
+    private boolean matchesDimension(Waypoint w) {
+        return switch (dimFilter) {
+            case "all" -> true;
+            case "here" -> Dimensions.project(w, currentDimension(), ModConfig.get().convertDimensions) != null;
+            default -> w.dimension.equals(dimFilter);
+        };
+    }
+
     private static String groupOf(Waypoint w) {
         return w.folderId != null && WaypointStore.get().folder(w.folderId) != null ? w.folderId : "";
     }
@@ -270,7 +291,7 @@ public class WaypointListScreen extends Screen {
         List<Waypoint> out = new ArrayList<>();
         for (Waypoint w : WaypointStore.get().waypoints()) {
             if (!q.isEmpty() && !w.name.toLowerCase().contains(q)) continue;
-            if (!allDimensions && Dimensions.project(w, currentDimension(), ModConfig.get().convertDimensions) == null) continue;
+            if (!matchesDimension(w)) continue;
             if (folderFilter != null) {
                 if (folderFilter.isEmpty() ? w.folderId != null : !folderFilter.equals(w.folderId)) continue;
             }
@@ -368,7 +389,7 @@ public class WaypointListScreen extends Screen {
                 graphics.text(this.font, "×", tx + nameWidth + 4, y + 2, 0xFF888888);
             }
             String where = w.x + ", " + w.y + ", " + w.z;
-            if (allDimensions && !w.dimension.equals(dim)) where += "  [" + Dimensions.shortName(w.dimension) + "]";
+            if (!dimFilter.equals("here") && !w.dimension.equals(dim)) where += "  [" + Dimensions.shortName(w.dimension) + "]";
             double d = distanceTo(w);
             String dist = d == Double.MAX_VALUE ? "" : "  " + Math.round(d) + "m";
             graphics.text(this.font, where + dist, tx, y + 12, 0xFFAAAAAA);
