@@ -79,10 +79,10 @@ public class OpenWaypointsClient implements ClientModInitializer {
         }
         if (openRequested) {
             openRequested = false;
-            mc.setScreenAndShow(new WaypointListScreen());
+            mc.setScreenAndShow(WaypointListScreen.create());
         }
         while (openKey.consumeClick()) {
-            if (mc.gui.screen() == null) mc.setScreenAndShow(new WaypointListScreen());
+            if (mc.gui.screen() == null) mc.setScreenAndShow(WaypointListScreen.create());
         }
         while (quickAddKey.consumeClick()) {
             if (mc.gui.screen() == null && WaypointStore.get().isLoaded()) {

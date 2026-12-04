@@ -3,3 +3,6 @@ build/
 run/
 .idea/
 *.iml
+
+# LeivurUI jar for compiling (copy it from the LeivurUI build, not committed)
+/libs/

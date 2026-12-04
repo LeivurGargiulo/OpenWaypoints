@@ -23,6 +23,9 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
     compileOnly("com.terraformersmc:modmenu:${property("deps.modmenu")}")
     runtimeOnly("com.terraformersmc:modmenu:${property("deps.modmenu")}")
+    // LeivurUI: shared GUI library. Release jar in libs/, not committed; see README.
+    compileOnly(files("libs/leivurui-${property("deps.leivurui")}+${property("deps.minecraft")}.jar"))
+    runtimeOnly(files("libs/leivurui-${property("deps.leivurui")}+${property("deps.minecraft")}.jar"))
 }
 
 java {

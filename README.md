@@ -8,6 +8,8 @@ A simple, open source waypoint mod for Fabric (Minecraft 26.3). Client-side only
 
 An independent, from-scratch alternative inspired by the feature set of wWaypoints. It shares no code with it.
 
+**Requires [LeivurUI](https://github.com/LeivurGargiulo/LeivurUI)** (shared GUI library) next to this mod in `mods/`. To build from source, put `leivurui-<version>+26.3.jar` (built from the LeivurUI repo) in `libs/`.
+
 ## Features
 - Beam, block outline and floating label (icon, name, distance) in the world
 - Folders, colors, glyph icons or **any item/block as icon** (searchable picker)

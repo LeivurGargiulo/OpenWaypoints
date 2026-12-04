@@ -7,6 +7,6 @@ import dev.leivur.openwaypoints.gui.OptionsScreen;
 public class ModMenuIntegration implements ModMenuApi {
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return OptionsScreen::new;
+        return OptionsScreen::create;
     }
 }

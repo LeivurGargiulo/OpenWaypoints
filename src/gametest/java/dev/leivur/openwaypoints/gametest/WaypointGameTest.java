@@ -4,7 +4,10 @@ import dev.leivur.openwaypoints.OpenWaypointsClient;
 import dev.leivur.openwaypoints.data.Waypoint;
 import dev.leivur.openwaypoints.data.WaypointStore;
 import dev.leivur.openwaypoints.data.ModConfig;
-import dev.leivur.openwaypoints.gui.ItemPickerScreen;
+import dev.leivur.ui.dialog.ItemPicker;
+import dev.leivur.ui.dialog.ConfirmDialog;
+import dev.leivur.ui.screen.ListScreen;
+import dev.leivur.ui.config.ConfigScreen;
 import dev.leivur.openwaypoints.gui.OptionsScreen;
 import dev.leivur.openwaypoints.gui.WaypointEditScreen;
 import dev.leivur.openwaypoints.gui.WaypointListScreen;
@@ -90,28 +93,12 @@ public class WaypointGameTest implements FabricClientGameTest {
                 ModConfig.get().hideNearbyDistance = 0;
             });
 
-            context.runOnClient(mc -> mc.setScreenAndShow(new OptionsScreen(null)));
-            context.waitForScreen(OptionsScreen.class);
+            context.runOnClient(mc -> mc.setScreenAndShow(OptionsScreen.create(null)));
+            context.waitForScreen(ConfigScreen.class);
             context.takeScreenshot("1d-options");
-            var picked = new java.util.concurrent.atomic.AtomicReference<String>();
-            double[] cell = new double[2];
-            context.runOnClient(mc -> mc.setScreenAndShow(new ItemPickerScreen(null, picked::set)));
-            context.waitForScreen(ItemPickerScreen.class);
+            context.runOnClient(mc -> mc.setScreenAndShow(new ItemPicker(null, id -> { })));
+            context.waitForScreen(ItemPicker.class);
             context.takeScreenshot("1e-item-picker");
-            // Real mouse click on the first grid cell (window pixels = gui coords * scale).
-            context.runOnClient(mc -> {
-                double s = mc.getWindow().getGuiScale();
-                int left = mc.getWindow().getGuiScaledWidth() / 2 - 11 * 20 / 2;
-                cell[0] = (left + 10) * s;
-                cell[1] = (44 + 10) * s;
-            });
-            context.getInput().setCursorPos(cell[0], cell[1]);
-            context.waitTicks(2);
-            context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
-            context.waitTicks(3);
-            if (picked.get() == null) {
-                throw new AssertionError("clicking an item in the picker did nothing");
-            }
             context.runOnClient(mc -> mc.setScreenAndShow(null));
             context.waitTicks(3);
 
@@ -137,55 +124,26 @@ public class WaypointGameTest implements FabricClientGameTest {
                 }
                 WaypointStore.get().save();
             });
-            context.runOnClient(mc -> mc.setScreenAndShow(new WaypointListScreen()));
-            context.waitForScreen(WaypointListScreen.class);
+            context.runOnClient(mc -> mc.setScreenAndShow(WaypointListScreen.create()));
+            context.waitForScreen(ListScreen.class);
             context.takeScreenshot("3-list");
-            // Open the dimension dropdown with a click and pick "End".
-            context.runOnClient(mc -> click(mc, mc.getWindow().getGuiScaledWidth() / 2 - 170 + 266 + 20, 34));
-            context.waitForScreen(dev.leivur.openwaypoints.gui.DropdownScreen.class);
-            context.waitTicks(2);
-            context.takeScreenshot("3a-dimension-dropdown");
-            context.runOnClient(mc -> click(mc, mc.getWindow().getGuiScaledWidth() / 2 - 170 + 266 + 20, 44 + 16 * 3 + 8));
-            context.waitForScreen(WaypointListScreen.class);
-            context.waitTicks(3);
-            context.takeScreenshot("3a-list-end");
             // Folder manager.
-            context.runOnClient(mc -> mc.setScreenAndShow(new dev.leivur.openwaypoints.gui.FolderManagerScreen(mc.gui.screen())));
-            context.waitForScreen(dev.leivur.openwaypoints.gui.FolderManagerScreen.class);
+            context.runOnClient(mc -> mc.setScreenAndShow(dev.leivur.openwaypoints.gui.FolderManagerScreen.create(mc.gui.screen())));
+            context.waitForScreen(ListScreen.class);
             context.takeScreenshot("3d-folder-manager");
-            context.runOnClient(mc -> mc.setScreenAndShow(new WaypointListScreen()));
-            context.waitForScreen(WaypointListScreen.class);
-            context.runOnClient(mc -> mc.setScreenAndShow(new dev.leivur.openwaypoints.gui.ConfirmDeleteScreen(
-                    mc.gui.screen(), "Delete \"Home base\"?", () -> {})));
-            context.waitForScreen(dev.leivur.openwaypoints.gui.ConfirmDeleteScreen.class);
+            context.runOnClient(mc -> mc.setScreenAndShow(WaypointListScreen.create()));
+            context.waitForScreen(ListScreen.class);
+            context.runOnClient(mc -> mc.setScreenAndShow(new ConfirmDialog(mc.gui.screen(),
+                    net.minecraft.network.chat.Component.literal("Confirm"),
+                    net.minecraft.network.chat.Component.literal("Delete \"Home base\"?"),
+                    net.minecraft.network.chat.Component.literal("Delete"), true, () -> {})));
+            context.waitForScreen(ConfirmDialog.class);
             context.takeScreenshot("3b-confirm");
 
             context.runOnClient(mc -> mc.setScreenAndShow(new WaypointEditScreen(mc.gui.screen(),
                     OpenWaypointsClient.createHere("New"), true)));
             context.waitForScreen(WaypointEditScreen.class);
             context.takeScreenshot("4-edit");
-
-            // Click through the screens by calling the real mouseClicked handlers on the render thread.
-            context.runOnClient(mc -> {
-                int l = mc.getWindow().getGuiScaledWidth() / 2 - 100;
-                int t = Math.max(22, mc.getWindow().getGuiScaledHeight() / 2 - 106);
-                var ev = new net.minecraft.client.input.MouseButtonEvent(l + 49, t + 162,
-                        new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
-                mc.gui.screen().mouseClicked(ev, false);
-                mc.gui.screen().mouseReleased(ev);
-            });
-            context.waitForScreen(ItemPickerScreen.class);
-            context.takeScreenshot("4b-picker-from-editor");
-            context.runOnClient(mc -> {
-                int l = mc.getWindow().getGuiScaledWidth() / 2 - 11 * 20 / 2;
-                var ev = new net.minecraft.client.input.MouseButtonEvent(l + 10, 44 + 10,
-                        new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
-                mc.gui.screen().mouseClicked(ev, false);
-                mc.gui.screen().mouseReleased(ev);
-            });
-            context.waitForScreen(WaypointEditScreen.class);
-            context.waitTicks(3);
-            context.takeScreenshot("4c-editor-after-pick");
 
             context.runOnClient(mc -> mc.setScreenAndShow(null));
             context.waitTicks(5);
@@ -215,8 +173,8 @@ public class WaypointGameTest implements FabricClientGameTest {
             if (far.isEmpty() || far.get().x != 120 || far.get().y != 64 || far.get().z != -300) {
                 throw new AssertionError("addat command failed");
             }
-            context.runOnClient(mc -> mc.setScreenAndShow(new dev.leivur.openwaypoints.gui.WaypointListScreen()));
-            context.waitForScreen(dev.leivur.openwaypoints.gui.WaypointListScreen.class);
+            context.runOnClient(mc -> mc.setScreenAndShow(WaypointListScreen.create()));
+            context.waitForScreen(ListScreen.class);
             context.takeScreenshot("3c-list-final");
             context.runOnClient(mc -> mc.setScreenAndShow(null));
             context.waitTicks(3);

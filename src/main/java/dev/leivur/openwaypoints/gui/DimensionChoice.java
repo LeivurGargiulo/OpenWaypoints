@@ -1,12 +1,13 @@
 package dev.leivur.openwaypoints.gui;
 
 import dev.leivur.openwaypoints.data.Dimensions;
+import dev.leivur.ui.widget.Dropdown;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dimension filter values shared by the list and the folder manager: "here", "all" or a dimension id. */
+/** Dimension filter values shared by the list and the editor: "here", "all" or a dimension id. */
 final class DimensionChoice {
     private DimensionChoice() {
     }
@@ -22,13 +23,13 @@ final class DimensionChoice {
         };
     }
 
-    static List<DropdownScreen.Option<String>> options(boolean withHere) {
-        List<DropdownScreen.Option<String>> out = new ArrayList<>();
-        if (withHere) out.add(new DropdownScreen.Option<>(Component.literal("Here (current)"), "here"));
+    static List<Dropdown.Option<String>> options(boolean withHere) {
+        List<Dropdown.Option<String>> out = new ArrayList<>();
+        if (withHere) out.add(new Dropdown.Option<>(Component.literal("Here (current)"), "here"));
         for (String d : new String[]{Dimensions.OVERWORLD, Dimensions.NETHER, Dimensions.END}) {
-            out.add(new DropdownScreen.Option<>(Component.literal(label(d)), d));
+            out.add(new Dropdown.Option<>(Component.literal(label(d)), d));
         }
-        if (withHere) out.add(new DropdownScreen.Option<>(Component.literal("All dims"), "all"));
+        if (withHere) out.add(new Dropdown.Option<>(Component.literal("All dims"), "all"));
         return out;
     }
 }
