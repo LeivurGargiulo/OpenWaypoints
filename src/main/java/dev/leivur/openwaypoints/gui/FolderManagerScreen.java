@@ -47,10 +47,11 @@ public final class FolderManagerScreen {
     public static ListScreen<Folder> create(Screen parent) {
         ListScreen.Builder<Folder> b = ListScreen.builder(Component.literal("Folders"),
                 () -> List.copyOf(WaypointStore.get().folders()), f -> f.id, f -> f.name);
+        b.emptyText(Component.literal("No folders here. Press \"+ New folder\"."));
         b.title(f -> {
             MutableComponent t = Component.literal(f.name);
             return f.color != 0 ? t.withColor(0xFF000000 | f.color) : t;
-        }).subtitle(f -> Component.literal(members(f).size() + " waypoints  [" + Dimensions.shortName(f.dimension) + "]"))
+        }).subtitle(f -> Component.literal(members(f).size() + (members(f).size() == 1 ? " waypoint  [" : " waypoints  [") + Dimensions.shortName(f.dimension) + "]"))
                 .filter(Component.literal("Dimension"), () -> {
                     List<ListScreen.FilterChoice<Folder>> out = new ArrayList<>();
                     for (String d : DIMS) {
@@ -62,8 +63,8 @@ public final class FolderManagerScreen {
                     }
                     return out;
                 })
-                .action(ListView.RowAction.of("Up", 22, f -> WaypointStore.get().moveFolder(f, -1, shown())))
-                .action(ListView.RowAction.of("Dn", 22, f -> WaypointStore.get().moveFolder(f, 1, shown())))
+                .action(ListView.RowAction.of("↑", 20, f -> WaypointStore.get().moveFolder(f, -1, shown())))
+                .action(ListView.RowAction.of("↓", 20, f -> WaypointStore.get().moveFolder(f, 1, shown())))
                 .action(ListView.RowAction.of("Rename", 44, f -> mc().setScreenAndShow(new TextPrompt(mc().gui.screen(),
                         Component.literal("Folder name"), f.name, 32, s -> true, name -> WaypointStore.get().renameFolder(f, name)))))
                 .action(ListView.RowAction.of("Color", 34, f -> mc().setScreenAndShow(new Dropdown<>(mc().gui.screen(),
@@ -75,8 +76,8 @@ public final class FolderManagerScreen {
                     for (Waypoint w : members(f)) w.visible = !any;
                     WaypointStore.get().save();
                 }))
-                .action(ListView.RowAction.of("Del", 24, f -> ConfirmDialog.open(mc().gui.screen(), "Confirm",
-                        "Delete folder \"" + f.name + "\"? Its waypoints are kept.", "Delete", true,
+                .action(ListView.RowAction.of("Delete", 44, f -> ConfirmDialog.open(mc().gui.screen(), "Delete folder",
+                        "Delete folder \"" + f.name + "\"? Its waypoints are kept, just without a folder.", "Delete", true,
                         () -> WaypointStore.get().deleteFolder(f))))
                 .extra(Component.literal("+ New folder"), () -> mc().setScreenAndShow(new TextPrompt(mc().gui.screen(),
                         Component.literal("Folder name"), "", 32, s -> true,

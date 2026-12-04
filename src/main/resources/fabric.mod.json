@@ -27,7 +27,7 @@
     "minecraft": "~26.3-",
     "java": ">=25",
     "fabric-api": "*",
-    "leivurui": ">=0.1.4"
+    "leivurui": ">=0.1.6"
   },
   "icon": "assets/openwaypoints/icon.png",
   "suggests": {

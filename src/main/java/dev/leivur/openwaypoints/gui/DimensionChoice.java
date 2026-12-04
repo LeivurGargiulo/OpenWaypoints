@@ -14,8 +14,8 @@ final class DimensionChoice {
 
     static String label(String value) {
         return switch (value) {
-            case "here" -> "Here";
-            case "all" -> "All dims";
+            case "here" -> "Current";
+            case "all" -> "All dimensions";
             case Dimensions.OVERWORLD -> "Overworld";
             case Dimensions.NETHER -> "Nether";
             case Dimensions.END -> "End";
@@ -25,11 +25,11 @@ final class DimensionChoice {
 
     static List<Dropdown.Option<String>> options(boolean withHere) {
         List<Dropdown.Option<String>> out = new ArrayList<>();
-        if (withHere) out.add(new Dropdown.Option<>(Component.literal("Here (current)"), "here"));
+        if (withHere) out.add(new Dropdown.Option<>(Component.literal("Current dimension"), "here"));
         for (String d : new String[]{Dimensions.OVERWORLD, Dimensions.NETHER, Dimensions.END}) {
             out.add(new Dropdown.Option<>(Component.literal(label(d)), d));
         }
-        if (withHere) out.add(new Dropdown.Option<>(Component.literal("All dims"), "all"));
+        if (withHere) out.add(new Dropdown.Option<>(Component.literal("All dimensions"), "all"));
         return out;
     }
 }
