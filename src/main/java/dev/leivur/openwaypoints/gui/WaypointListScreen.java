@@ -1,5 +1,6 @@
 package dev.leivur.openwaypoints.gui;
 
+import dev.leivur.openwaypoints.Tr;
 import dev.leivur.openwaypoints.OpenWaypointsClient;
 import dev.leivur.openwaypoints.api.FlightController;
 import dev.leivur.openwaypoints.api.FlightControllers;
@@ -47,20 +48,20 @@ public final class WaypointListScreen {
         int sortStart = 0;
         for (int i = 0; i < SORT_NAMES.length; i++) if (SORT_NAMES[i].equals(ModConfig.get().listSort)) sortStart = i;
 
-        ListScreen.Builder<Waypoint> b = ListScreen.builder(Component.literal("Waypoints"),
+        ListScreen.Builder<Waypoint> b = ListScreen.builder(Component.literal(Tr.s("ui.waypoints")),
                 () -> List.copyOf(WaypointStore.get().waypoints()), w -> w.id, w -> w.name);
         b.title(WaypointListScreen::title).subtitle(WaypointListScreen::subtitle)
                 .icon(WaypointRenderer::stackFor)
                 .rowHeight(22)
-                .sort(Component.literal("Name (A-Z)"), Comparator.comparing((Waypoint w) -> w.name.toLowerCase()))
-                .sort(Component.literal("Nearest first"), Comparator.comparingDouble(WaypointListScreen::distanceTo))
-                .sort(Component.literal("Newest first"), Comparator.comparingLong((Waypoint w) -> w.createdAt).reversed())
+                .sort(Component.literal(Tr.s("ui.name_a_z")), Comparator.comparing((Waypoint w) -> w.name.toLowerCase()))
+                .sort(Component.literal(Tr.s("ui.nearest_first")), Comparator.comparingDouble(WaypointListScreen::distanceTo))
+                .sort(Component.literal(Tr.s("ui.newest_first")), Comparator.comparingLong((Waypoint w) -> w.createdAt).reversed())
                 .sortState(sortStart, i -> {
                     ModConfig.get().listSort = SORT_NAMES[i];
                     ModConfig.save();
                 })
-                .filter(Component.literal("Dimension"), WaypointListScreen::dimensionChoices)
-                .filter(Component.literal("Folder"), WaypointListScreen::folderChoices)
+                .filter(Component.literal(Tr.s("ui.dimension")), WaypointListScreen::dimensionChoices)
+                .filter(Component.literal(Tr.s("ui.folder")), WaypointListScreen::folderChoices)
                 .groupBy(WaypointListScreen::groupOf, WaypointListScreen::groupLabel,
                         Comparator.comparingInt(WaypointListScreen::groupIndex))
                 .collapsed(ModConfig.get().collapsedFolders, ids -> {
@@ -68,43 +69,43 @@ public final class WaypointListScreen {
                     ModConfig.get().collapsedFolders.addAll(ids);
                     ModConfig.save();
                 })
-                .action(new ListView.RowAction<>(w -> Component.literal(w.visible ? "Hide" : "Show"), 36, w -> true, w -> {
+                .action(new ListView.RowAction<>(w -> Component.literal(w.visible ? Tr.s("ui.hide") : Tr.s("ui.show")), 36, w -> true, w -> {
                     w.visible = !w.visible;
                     WaypointStore.get().save();
                 }))
-                .action(ListView.RowAction.of("Edit", 32, w -> minecraft().setScreenAndShow(
+                .action(ListView.RowAction.of(Tr.s("ui.edit"), 32, w -> minecraft().setScreenAndShow(
                         new WaypointEditScreen(minecraft().gui.screen(), w, false))))
-                .action(ListView.RowAction.of("Share", 38, w -> {
+                .action(ListView.RowAction.of(Tr.s("ui.share"), 38, w -> {
                     ChatShare.send(w, null);
                     minecraft().setScreenAndShow(null);
                 }))
-                .action(ListView.RowAction.of("Delete", 44, w -> ConfirmDialog.open(minecraft().gui.screen(), "Delete waypoint",
-                        "Delete \"" + w.name + "\"? This cannot be undone.", "Delete", true, () -> WaypointStore.get().remove(w))))
+                .action(ListView.RowAction.of(Tr.s("ui.delete"), 44, w -> ConfirmDialog.open(minecraft().gui.screen(), Tr.s("ui.delete_waypoint"),
+                        Tr.s("ui.delete_waypoint_confirm", w.name), Tr.s("ui.delete"), true, () -> WaypointStore.get().remove(w))))
                 .groupAction(new ListView.GroupAction<>(members -> Component.literal(
-                        members.stream().anyMatch(w -> w.visible) ? "Hide all" : "Show all"), 60, (id, members) -> {
+                        members.stream().anyMatch(w -> w.visible) ? Tr.s("ui.hide_all") : Tr.s("ui.show_all")), 60, (id, members) -> {
                     boolean anyVisible = members.stream().anyMatch(w -> w.visible);
                     for (Waypoint w : members) w.visible = !anyVisible;
                     WaypointStore.get().save();
                 }))
-                .bulk(Component.literal("Move"), WaypointListScreen::moveTo)
-                .extra(Component.literal("Add here"), () -> minecraft().setScreenAndShow(
-                        new WaypointEditScreen(minecraft().gui.screen(), OpenWaypointsClient.createHere("Waypoint"), true)))
-                .extra(Component.literal("Add at coords"), WaypointListScreen::atCoords)
-                .extra(Component.literal("Folders"), () -> minecraft().setScreenAndShow(
+                .bulk(Component.literal(Tr.s("ui.move")), WaypointListScreen::moveTo)
+                .extra(Component.literal(Tr.s("ui.add_here")), () -> minecraft().setScreenAndShow(
+                        new WaypointEditScreen(minecraft().gui.screen(), OpenWaypointsClient.createHere(Tr.s("ui.waypoint")), true)))
+                .extra(Component.literal(Tr.s("ui.add_at_coords")), WaypointListScreen::atCoords)
+                .extra(Component.literal(Tr.s("ui.folders")), () -> minecraft().setScreenAndShow(
                         FolderManagerScreen.create(minecraft().gui.screen())))
-                .extra(Component.literal("Options"), () -> minecraft().setScreenAndShow(
+                .extra(Component.literal(Tr.s("ui.options")), () -> minecraft().setScreenAndShow(
                         OptionsScreen.create(minecraft().gui.screen())))
-                .extra(Component.literal("Export shown"), WaypointListScreen::export)
-                .extra(Component.literal("Import files"), WaypointListScreen::importAll)
-                .extra(Component.literal("Show shown"), () -> setAllVisible(true))
-                .extra(Component.literal("Hide shown"), () -> setAllVisible(false));
+                .extra(Component.literal(Tr.s("ui.export_shown")), WaypointListScreen::export)
+                .extra(Component.literal(Tr.s("ui.import_files")), WaypointListScreen::importAll)
+                .extra(Component.literal(Tr.s("ui.show_shown")), () -> setAllVisible(true))
+                .extra(Component.literal(Tr.s("ui.hide_shown")), () -> setAllVisible(false));
         Optional<FlightController> flight = FlightControllers.get();
         if (flight.isPresent()) {
             FlightController fc = flight.get();
-            b.extra(Component.literal("Fly to..."), () -> openFlyMenu(fc));
-            b.extra(Component.literal("Stop flying"), fc::stop);
+            b.extra(Component.literal(Tr.s("ui.fly_to")), () -> openFlyMenu(fc));
+            b.extra(Component.literal(Tr.s("ui.stop_flying")), fc::stop);
         }
-        b.emptyText(Component.literal("No waypoints here. Use \"Add here\", \"Add at coords\" or the quick-add key."));
+        b.emptyText(Component.literal(Tr.s("ui.no_waypoints_here_use_add_here_add_at_coords_or_")));
         return b.extrasPerRow(4).build(null);
     }
 
@@ -166,7 +167,7 @@ public final class WaypointListScreen {
 
     private static Component groupLabel(String id) {
         Folder f = WaypointStore.get().folder(id);
-        if (id.isEmpty() || f == null) return Component.literal("No folder");
+        if (id.isEmpty() || f == null) return Component.literal(Tr.s("ui.no_folder"));
         String name = f.dimension.equals(currentDimension()) ? f.name : f.name + " [" + Dimensions.shortName(f.dimension) + "]";
         MutableComponent text = Component.literal(name);
         return f.color != 0 ? text.withColor(0xFF000000 | f.color) : text;
@@ -192,8 +193,8 @@ public final class WaypointListScreen {
 
     private static List<ListScreen.FilterChoice<Waypoint>> folderChoices() {
         List<ListScreen.FilterChoice<Waypoint>> out = new ArrayList<>();
-        out.add(new ListScreen.FilterChoice<>(Component.literal("All folders"), w -> true));
-        out.add(new ListScreen.FilterChoice<>(Component.literal("No folder"), w -> w.folderId == null));
+        out.add(new ListScreen.FilterChoice<>(Component.literal(Tr.s("ui.all_folders")), w -> true));
+        out.add(new ListScreen.FilterChoice<>(Component.literal(Tr.s("ui.no_folder")), w -> w.folderId == null));
         for (Folder f : WaypointStore.get().folders()) {
             String name = f.dimension.equals(currentDimension()) ? f.name : f.name + " [" + Dimensions.shortName(f.dimension) + "]";
             out.add(new ListScreen.FilterChoice<>(Component.literal(name), w -> f.id.equals(w.folderId)));
@@ -205,7 +206,7 @@ public final class WaypointListScreen {
 
     private static void atCoords() {
         Minecraft mc = minecraft();
-        Waypoint w = OpenWaypointsClient.createHere("Waypoint");
+        Waypoint w = OpenWaypointsClient.createHere(Tr.s("ui.waypoint"));
         // Start from the clipboard if it holds coordinates (e.g. F3+C), otherwise from the player's position.
         CoordParser.Result r = CoordParser.parse(mc.keyboardHandler.getClipboard());
         if (r != null) {
@@ -229,16 +230,16 @@ public final class WaypointListScreen {
         Minecraft mc = minecraft();
         var dims = picked.stream().map(w -> w.dimension).distinct().toList();
         List<ChoiceDialog.Choice<String>> choices = new ArrayList<>();
-        choices.add(new ChoiceDialog.Choice<>(Component.literal("No folder"), ""));
+        choices.add(new ChoiceDialog.Choice<>(Component.literal(Tr.s("ui.no_folder")), ""));
         if (dims.size() == 1) {
             for (Folder f : WaypointStore.get().foldersIn(dims.get(0))) {
                 choices.add(new ChoiceDialog.Choice<>(Component.literal(f.name), f.id));
             }
         } else {
-            message("The selected waypoints are in different dimensions, so they can only be moved out of folders.");
+            message(Tr.s("ui.the_selected_waypoints_are_in_different_dimensio"));
         }
-        mc.setScreenAndShow(new ChoiceDialog<>(mc.gui.screen(), Component.literal("Move to folder"),
-                Component.literal("Move " + picked.size() + (picked.size() == 1 ? " waypoint" : " waypoints") + " to:"), choices,
+        mc.setScreenAndShow(new ChoiceDialog<>(mc.gui.screen(), Component.literal(Tr.s("ui.move_to_folder")),
+                Component.literal(Tr.s(picked.size() == 1 ? "ui.move_to_one" : "ui.move_to_many", picked.size())), choices,
                 id -> WaypointStore.get().setFolder(picked, id.isEmpty() ? null : WaypointStore.get().folder(id))));
     }
 
@@ -249,7 +250,7 @@ public final class WaypointListScreen {
         var targets = FlyTargets.of(WaypointStore.get().waypoints(), currentDimension(),
                 player == null ? 0 : player.getX(), player == null ? 0 : player.getZ());
         if (targets.isEmpty()) {
-            message("No waypoints in this dimension to fly to.");
+            message(Tr.s("ui.no_waypoints_in_this_dimension_to_fly_to"));
             return;
         }
         List<Dropdown.Option<FlyTargets.Target>> options = new ArrayList<>();
@@ -270,9 +271,9 @@ public final class WaypointListScreen {
         Path target = WaypointCommands.exportDir().resolve(file);
         try {
             WaypointStore.get().export(shown, target);
-            message("Exported " + shown.size() + " waypoint(s) to " + target);
+            message(Tr.s("ui.exported_to", shown.size(), target));
         } catch (IOException e) {
-            message("Export failed: " + e.getMessage());
+            message(Tr.s("ui.export_failed", e.getMessage()));
         }
     }
 
@@ -290,9 +291,9 @@ public final class WaypointListScreen {
                     Files.move(p, done.resolve(p.getFileName()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 }
             }
-            message("Imported " + total + " waypoint(s) from " + dir);
+            message(Tr.s("ui.imported_from", total, dir));
         } catch (IOException | RuntimeException e) {
-            message("Import failed: " + e.getMessage());
+            message(Tr.s("ui.import_failed", e.getMessage()));
         }
         if (minecraft().gui.screen() instanceof ListScreen<?> s) s.refresh();
     }

@@ -1,5 +1,6 @@
 package dev.leivur.openwaypoints.gui;
 
+import dev.leivur.openwaypoints.Tr;
 import dev.leivur.openwaypoints.data.CoordParser;
 import dev.leivur.openwaypoints.data.Folder;
 import dev.leivur.openwaypoints.data.Waypoint;
@@ -30,7 +31,7 @@ public class WaypointEditScreen extends LeivurScreen {
     private int itemRowY;
 
     public WaypointEditScreen(Screen parent, Waypoint waypoint, boolean isNew) {
-        super(Component.literal(isNew ? "New waypoint" : "Edit waypoint"), parent);
+        super(Component.literal(isNew ? Tr.s("ui.new_waypoint") : Tr.s("ui.edit_waypoint")), parent);
         this.waypoint = waypoint.copy();
         this.isNew = isNew;
     }
@@ -44,7 +45,7 @@ public class WaypointEditScreen extends LeivurScreen {
         int w = l.width();
         int y = TITLE_Y + font.lineHeight + 10;
 
-        EditBox name = new EditBox(font, left, y, w, bh, Component.literal("Name"));
+        EditBox name = new EditBox(font, left, y, w, bh, Component.literal(Tr.s("ui.name")));
         name.setMaxLength(32);
         name.setValue(waypoint.name);
         name.setResponder(s -> waypoint.name = s);
@@ -56,7 +57,7 @@ public class WaypointEditScreen extends LeivurScreen {
         coordBox(coords.get(0), "X", waypoint.x, v -> waypoint.x = v);
         coordBox(coords.get(1), "Y", waypoint.y, v -> waypoint.y = v);
         coordBox(coords.get(2), "Z", waypoint.z, v -> waypoint.z = v);
-        addRenderableWidget(Button.builder(Component.literal("Paste coords"), b -> pasteCoords())
+        addRenderableWidget(Button.builder(Component.literal(Tr.s("ui.paste_coords")), b -> pasteCoords())
                 .bounds(coords.get(3).x(), y, coords.get(3).w(), bh).build());
         y += step;
 
@@ -88,7 +89,7 @@ public class WaypointEditScreen extends LeivurScreen {
         addRenderableWidget(Dropdown.button(this, pair.get(0).x(), y, pair.get(0).w(), bh, Component.literal("Symbol: "),
                 icons, waypoint.icon, v -> waypoint.icon = v));
         List<Dropdown.Option<String>> folders = new ArrayList<>();
-        folders.add(new Dropdown.Option<>(Component.literal("No folder"), ""));
+        folders.add(new Dropdown.Option<>(Component.literal(Tr.s("ui.no_folder")), ""));
         for (Folder f : WaypointStore.get().foldersIn(waypoint.dimension)) {
             folders.add(new Dropdown.Option<>(Component.literal(f.name), f.id));
         }
@@ -98,22 +99,22 @@ public class WaypointEditScreen extends LeivurScreen {
 
         itemRowY = y;
         List<Rect> items = Row.split(new Rect(left, y, w, bh), 2, theme().gap());
-        addRenderableWidget(Button.builder(Component.literal("Choose item icon..."),
+        addRenderableWidget(Button.builder(Component.literal(Tr.s("ui.choose_item_icon")),
                 b -> minecraft.setScreenAndShow(new ItemPicker(this, id -> waypoint.item = id)))
                 .bounds(items.get(0).x(), y, items.get(0).w() - 20, bh).build());
-        addRenderableWidget(Button.builder(Component.literal("Remove item icon"), b -> {
+        addRenderableWidget(Button.builder(Component.literal(Tr.s("ui.remove_item_icon")), b -> {
             waypoint.item = null;
             rebuildWidgets();
         }).bounds(items.get(1).x(), y, items.get(1).w(), bh).build());
         y += step + 4;
 
         List<Rect> actions = Row.split(new Rect(left, y, w, bh), 3, theme().gap());
-        addRenderableWidget(Button.builder(Component.literal("Save"), b -> save())
+        addRenderableWidget(Button.builder(Component.literal(Tr.s("ui.save")), b -> save())
                 .bounds(actions.get(0).x(), y, actions.get(0).w(), bh).build());
-        Button dup = addRenderableWidget(Button.builder(Component.literal("Duplicate"), b -> duplicate())
+        Button dup = addRenderableWidget(Button.builder(Component.literal(Tr.s("ui.duplicate")), b -> duplicate())
                 .bounds(actions.get(1).x(), y, actions.get(1).w(), bh).build());
         dup.active = !isNew;
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> minecraft.setScreenAndShow(parent))
+        addRenderableWidget(Button.builder(Component.literal(Tr.s("ui.cancel")), b -> minecraft.setScreenAndShow(parent))
                 .bounds(actions.get(2).x(), y, actions.get(2).w(), bh).build());
     }
 
@@ -136,7 +137,7 @@ public class WaypointEditScreen extends LeivurScreen {
     private void pasteCoords() {
         CoordParser.Result r = CoordParser.parse(minecraft.keyboardHandler.getClipboard());
         if (r == null) {
-            minecraft.player.sendSystemMessage(Component.literal("[OpenWaypoints] No coordinates in the clipboard. Copy them first (F3 + C)."));
+            minecraft.player.sendSystemMessage(Component.literal(Tr.s("ui.openwaypoints_no_coordinates_in_the_clipboard_co")));
             return;
         }
         waypoint.x = r.x();
@@ -150,7 +151,7 @@ public class WaypointEditScreen extends LeivurScreen {
         applyName();
         Waypoint copy = waypoint.copy();
         copy.id = java.util.UUID.randomUUID().toString();
-        copy.name = copy.name.length() > 26 ? copy.name.substring(0, 26) + " copy" : copy.name + " copy";
+        copy.name = copy.name.length() > 26 ? copy.name.substring(0, 26) + Tr.s("ui.copy_suffix") : copy.name + Tr.s("ui.copy_suffix");
         copy.createdAt = System.currentTimeMillis();
         WaypointStore.get().add(copy);
         minecraft.setScreenAndShow(parent);
@@ -158,7 +159,7 @@ public class WaypointEditScreen extends LeivurScreen {
 
     private void applyName() {
         String n = waypoint.name.trim();
-        waypoint.name = n.isEmpty() ? "Waypoint" : n;
+        waypoint.name = n.isEmpty() ? Tr.s("ui.waypoint") : n;
     }
 
     private void save() {

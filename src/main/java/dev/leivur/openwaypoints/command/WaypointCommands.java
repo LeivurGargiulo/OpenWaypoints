@@ -1,5 +1,6 @@
 package dev.leivur.openwaypoints.command;
 
+import dev.leivur.openwaypoints.Tr;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -39,7 +40,7 @@ public final class WaypointCommands {
                         .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
                             Waypoint w = OpenWaypointsClient.createHere(StringArgumentType.getString(ctx, "name"));
                             WaypointStore.get().add(w);
-                            ctx.getSource().sendFeedback(Component.literal("Saved " + w.name));
+                            ctx.getSource().sendFeedback(Component.literal(Tr.s("ui.saved", w.name)));
                             return 1;
                         })))
                 .then(ClientCommands.literal("addat")
@@ -52,7 +53,7 @@ public final class WaypointCommands {
                                                     w.y = IntegerArgumentType.getInteger(ctx, "y");
                                                     w.z = IntegerArgumentType.getInteger(ctx, "z");
                                                     WaypointStore.get().add(w);
-                                                    ctx.getSource().sendFeedback(Component.literal("Saved " + w.name
+                                                    ctx.getSource().sendFeedback(Component.literal(Tr.s("ui.saved", w.name)
                                                             + " at " + w.x + ", " + w.y + ", " + w.z));
                                                     return 1;
                                                 }))))))
@@ -60,11 +61,11 @@ public final class WaypointCommands {
                         .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
                             Optional<Waypoint> w = WaypointStore.get().findByName(StringArgumentType.getString(ctx, "name"));
                             if (w.isEmpty()) {
-                                ctx.getSource().sendError(Component.literal("No waypoint with that name"));
+                                ctx.getSource().sendError(Component.literal(Tr.s("ui.no_waypoint_with_that_name")));
                                 return 0;
                             }
                             WaypointStore.get().remove(w.get());
-                            ctx.getSource().sendFeedback(Component.literal("Removed " + w.get().name));
+                            ctx.getSource().sendFeedback(Component.literal(Tr.s("ui.removed", w.get().name)));
                             return 1;
                         })))
                 .then(ClientCommands.literal("share")
@@ -81,11 +82,11 @@ public final class WaypointCommands {
                         .then(ClientCommands.argument("token", StringArgumentType.greedyString()).executes(ctx -> {
                             Waypoint w = ChatShare.decode(StringArgumentType.getString(ctx, "token"));
                             if (w == null) {
-                                ctx.getSource().sendError(Component.literal("Invalid waypoint"));
+                                ctx.getSource().sendError(Component.literal(Tr.s("ui.invalid_waypoint")));
                                 return 0;
                             }
                             boolean added = WaypointStore.get().addIfMissing(w);
-                            ctx.getSource().sendFeedback(Component.literal(added ? "Saved " + w.name : "Already saved"));
+                            ctx.getSource().sendFeedback(Component.literal(added ? Tr.s("ui.saved", w.name) : Tr.s("ui.already_saved")));
                             return 1;
                         })));
         dispatcher.register(root);
@@ -95,7 +96,7 @@ public final class WaypointCommands {
     private static int share(FabricClientCommandSource source, String name, String player) {
         Optional<Waypoint> w = WaypointStore.get().findByName(name);
         if (w.isEmpty()) {
-            source.sendError(Component.literal("No waypoint with that name"));
+            source.sendError(Component.literal(Tr.s("ui.no_waypoint_with_that_name")));
             return 0;
         }
         ChatShare.send(w.get(), player);
@@ -107,10 +108,10 @@ public final class WaypointCommands {
         Path target = exportDir().resolve(file);
         try {
             WaypointStore.get().export(WaypointStore.get().waypoints(), target);
-            source.sendFeedback(Component.literal("Exported to " + target));
+            source.sendFeedback(Component.literal(Tr.s("ui.exported_cmd", target)));
             return 1;
         } catch (IOException e) {
-            source.sendError(Component.literal("Export failed: " + e.getMessage()));
+            source.sendError(Component.literal(Tr.s("ui.export_failed", e.getMessage())));
             return 0;
         }
     }
@@ -121,15 +122,15 @@ public final class WaypointCommands {
             if (Files.isRegularFile(p)) {
                 try {
                     int n = WaypointStore.get().importFrom(p);
-                    source.sendFeedback(Component.literal("Imported " + n + " waypoint(s)"));
+                    source.sendFeedback(Component.literal(Tr.s("ui.imported_cmd", n)));
                     return 1;
                 } catch (IOException | RuntimeException e) {
-                    source.sendError(Component.literal("Import failed: " + e.getMessage()));
+                    source.sendError(Component.literal(Tr.s("ui.import_failed", e.getMessage())));
                     return 0;
                 }
             }
         }
-        source.sendError(Component.literal("File not found (looked in " + exportDir() + " and " + importDir() + ")"));
+        source.sendError(Component.literal(Tr.s("ui.file_not_found", exportDir(), importDir())));
         return 0;
     }
 

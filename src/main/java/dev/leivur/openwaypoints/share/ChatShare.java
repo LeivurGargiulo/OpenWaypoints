@@ -1,5 +1,6 @@
 package dev.leivur.openwaypoints.share;
 
+import dev.leivur.openwaypoints.Tr;
 import dev.leivur.openwaypoints.data.Dimensions;
 import dev.leivur.openwaypoints.data.Waypoint;
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,7 @@ import java.util.regex.Pattern;
 
 /**
  * Chat sharing. A waypoint travels as a plain-text token inside a normal chat message, so it works on any server and
- * players without the mod just see readable text. Players with the mod get a clickable "[Add]" line.
+ * players without the mod just see readable text. Players with the mod get a clickable "[+ Add]" line.
  */
 public final class ChatShare {
     private static final Pattern TOKEN = Pattern.compile(
@@ -63,10 +64,10 @@ public final class ChatShare {
 
     /** Shows a local, clickable "add this waypoint" line for a received token. */
     public static void offer(Waypoint w, String token) {
-        Component add = Component.literal("[+ Add]").withStyle(Style.EMPTY
+        Component add = Component.literal(Tr.s("ui.add")).withStyle(Style.EMPTY
                 .withColor(0x55FF55)
                 .withClickEvent(new ClickEvent.RunCommand("openwaypoints addshared " + token))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Save this waypoint"))));
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal(Tr.s("ui.save_this_waypoint")))));
         Component line = Component.literal("[OpenWaypoints] ")
                 .withStyle(Style.EMPTY.withColor(0xAAAAAA))
                 .append(Component.literal(w.icon + " " + w.name + " (" + w.x + ", " + w.y + ", " + w.z + ") ")

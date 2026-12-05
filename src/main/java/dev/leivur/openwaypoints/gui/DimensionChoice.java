@@ -1,5 +1,6 @@
 package dev.leivur.openwaypoints.gui;
 
+import dev.leivur.openwaypoints.Tr;
 import dev.leivur.openwaypoints.data.Dimensions;
 import dev.leivur.ui.widget.Dropdown;
 import net.minecraft.network.chat.Component;
@@ -14,22 +15,22 @@ final class DimensionChoice {
 
     static String label(String value) {
         return switch (value) {
-            case "here" -> "Current";
-            case "all" -> "All dimensions";
-            case Dimensions.OVERWORLD -> "Overworld";
-            case Dimensions.NETHER -> "Nether";
-            case Dimensions.END -> "End";
+            case "here" -> Tr.s("ui.current");
+            case "all" -> Tr.s("ui.all_dimensions");
+            case Dimensions.OVERWORLD -> Tr.s("ui.overworld");
+            case Dimensions.NETHER -> Tr.s("ui.nether");
+            case Dimensions.END -> Tr.s("ui.end");
             default -> Dimensions.shortName(value);
         };
     }
 
     static List<Dropdown.Option<String>> options(boolean withHere) {
         List<Dropdown.Option<String>> out = new ArrayList<>();
-        if (withHere) out.add(new Dropdown.Option<>(Component.literal("Current dimension"), "here"));
+        if (withHere) out.add(new Dropdown.Option<>(Component.literal(Tr.s("ui.current_dimension")), "here"));
         for (String d : new String[]{Dimensions.OVERWORLD, Dimensions.NETHER, Dimensions.END}) {
             out.add(new Dropdown.Option<>(Component.literal(label(d)), d));
         }
-        if (withHere) out.add(new Dropdown.Option<>(Component.literal("All dimensions"), "all"));
+        if (withHere) out.add(new Dropdown.Option<>(Component.literal(Tr.s("ui.all_dimensions")), "all"));
         return out;
     }
 }

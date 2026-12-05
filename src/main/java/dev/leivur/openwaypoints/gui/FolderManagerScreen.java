@@ -1,5 +1,6 @@
 package dev.leivur.openwaypoints.gui;
 
+import dev.leivur.openwaypoints.Tr;
 import dev.leivur.openwaypoints.data.Dimensions;
 import dev.leivur.openwaypoints.data.Folder;
 import dev.leivur.openwaypoints.data.Waypoint;
@@ -20,7 +21,7 @@ import java.util.List;
 
 /** Create, rename, recolour, reorder, hide/show and delete folders. Every folder belongs to one dimension. */
 public final class FolderManagerScreen {
-    static final String[] COLOR_NAMES = {"Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Magenta", "White"};
+    static final String[] COLOR_NAMES = {Tr.s("ui.red"), Tr.s("ui.orange"), Tr.s("ui.yellow"), Tr.s("ui.green"), Tr.s("ui.cyan"), Tr.s("ui.blue"), Tr.s("ui.magenta"), Tr.s("ui.white")};
     private static final String[] DIMS = {"here", Dimensions.OVERWORLD, Dimensions.NETHER, Dimensions.END, "all"};
 
     private FolderManagerScreen() {
@@ -45,14 +46,14 @@ public final class FolderManagerScreen {
 
     /** Folder list; the waypoint list under it re-reads its folder choices when it is shown again. */
     public static ListScreen<Folder> create(Screen parent) {
-        ListScreen.Builder<Folder> b = ListScreen.builder(Component.literal("Folders"),
+        ListScreen.Builder<Folder> b = ListScreen.builder(Component.literal(Tr.s("ui.folders")),
                 () -> List.copyOf(WaypointStore.get().folders()), f -> f.id, f -> f.name);
-        b.emptyText(Component.literal("No folders here. Press \"+ New folder\"."));
+        b.emptyText(Component.literal(Tr.s("ui.no_folders_here_press_new_folder")));
         b.title(f -> {
             MutableComponent t = Component.literal(f.name);
             return f.color != 0 ? t.withColor(0xFF000000 | f.color) : t;
-        }).subtitle(f -> Component.literal(members(f).size() + (members(f).size() == 1 ? " waypoint  [" : " waypoints  [") + Dimensions.shortName(f.dimension) + "]"))
-                .filter(Component.literal("Dimension"), () -> {
+        }).subtitle(f -> Component.literal(Tr.s(members(f).size() == 1 ? "ui.folder_sub_one" : "ui.folder_sub_many", members(f).size(), Dimensions.shortName(f.dimension))))
+                .filter(Component.literal(Tr.s("ui.dimension")), () -> {
                     List<ListScreen.FilterChoice<Folder>> out = new ArrayList<>();
                     for (String d : DIMS) {
                         out.add(new ListScreen.FilterChoice<>(Component.literal(DimensionChoice.label(d)), f -> switch (d) {
@@ -65,29 +66,29 @@ public final class FolderManagerScreen {
                 })
                 .action(ListView.RowAction.of("↑", 20, f -> WaypointStore.get().moveFolder(f, -1, shown())))
                 .action(ListView.RowAction.of("↓", 20, f -> WaypointStore.get().moveFolder(f, 1, shown())))
-                .action(ListView.RowAction.of("Rename", 44, f -> mc().setScreenAndShow(new TextPrompt(mc().gui.screen(),
-                        Component.literal("Folder name"), f.name, 32, s -> true, name -> WaypointStore.get().renameFolder(f, name)))))
-                .action(ListView.RowAction.of("Color", 34, f -> mc().setScreenAndShow(new Dropdown<>(mc().gui.screen(),
+                .action(ListView.RowAction.of(Tr.s("ui.rename"), 44, f -> mc().setScreenAndShow(new TextPrompt(mc().gui.screen(),
+                        Component.literal(Tr.s("ui.folder_name")), f.name, 32, s -> true, name -> WaypointStore.get().renameFolder(f, name)))))
+                .action(ListView.RowAction.of(Tr.s("ui.color"), 34, f -> mc().setScreenAndShow(new Dropdown<>(mc().gui.screen(),
                         mc().getWindow().getGuiScaledWidth() / 2, mc().getWindow().getGuiScaledHeight() / 2, 90, 20,
                         colorOptions(), f.color, c -> WaypointStore.get().setFolderColor(f, c)))))
-                .action(new ListView.RowAction<>(f -> Component.literal(members(f).stream().anyMatch(w -> w.visible) ? "Hide" : "Show"),
+                .action(new ListView.RowAction<>(f -> Component.literal(members(f).stream().anyMatch(w -> w.visible) ? Tr.s("ui.hide") : Tr.s("ui.show")),
                         34, f -> true, f -> {
                     boolean any = members(f).stream().anyMatch(w -> w.visible);
                     for (Waypoint w : members(f)) w.visible = !any;
                     WaypointStore.get().save();
                 }))
-                .action(ListView.RowAction.of("Delete", 44, f -> ConfirmDialog.open(mc().gui.screen(), "Delete folder",
-                        "Delete folder \"" + f.name + "\"? Its waypoints are kept, just without a folder.", "Delete", true,
+                .action(ListView.RowAction.of(Tr.s("ui.delete"), 44, f -> ConfirmDialog.open(mc().gui.screen(), Tr.s("ui.delete_folder"),
+                        Tr.s("ui.delete_folder_confirm", f.name), Tr.s("ui.delete"), true,
                         () -> WaypointStore.get().deleteFolder(f))))
-                .extra(Component.literal("+ New folder"), () -> mc().setScreenAndShow(new TextPrompt(mc().gui.screen(),
-                        Component.literal("Folder name"), "", 32, s -> true,
+                .extra(Component.literal(Tr.s("ui.new_folder")), () -> mc().setScreenAndShow(new TextPrompt(mc().gui.screen(),
+                        Component.literal(Tr.s("ui.folder_name")), "", 32, s -> true,
                         name -> WaypointStore.get().addFolder(name, currentDimension()))));
         return b.build(parent);
     }
 
     static List<Dropdown.Option<Integer>> colorOptions() {
         List<Dropdown.Option<Integer>> out = new ArrayList<>();
-        out.add(new Dropdown.Option<>(Component.literal("Default"), 0));
+        out.add(new Dropdown.Option<>(Component.literal(Tr.s("ui.default")), 0));
         for (int i = 0; i < Waypoint.COLORS.length; i++) {
             out.add(new Dropdown.Option<>(Component.literal("■ " + COLOR_NAMES[i % COLOR_NAMES.length])
                     .withStyle(Style.EMPTY.withColor(Waypoint.COLORS[i])), Waypoint.COLORS[i]));
