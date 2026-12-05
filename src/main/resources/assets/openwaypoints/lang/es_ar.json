@@ -113,5 +113,10 @@
   "openwaypoints.ui.exported_cmd": "Exportado a %s",
   "openwaypoints.ui.imported_cmd": "Se importaron %s waypoint(s)",
   "openwaypoints.ui.file_not_found": "No se encontró el archivo (se buscó en %s y %s)",
-  "openwaypoints.ui.copy_suffix": " copia"
+  "openwaypoints.ui.copy_suffix": " copia",
+  "openwaypoints.ui.fly": "Volar",
+  "openwaypoints.ui.stop": "Parar",
+  "openwaypoints.ui.no_flight_mod": "No hay mod de vuelo instalado (OpenAutopilot).",
+  "openwaypoints.ui.no_waypoint_in_sight": "No hay ningún waypoint enfrente tuyo.",
+  "key.openwaypoints.fly_looked": "Volar al waypoint que estás mirando"
 }

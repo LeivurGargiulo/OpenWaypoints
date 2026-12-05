@@ -6,6 +6,8 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.leivur.openwaypoints.OpenWaypointsClient;
+import dev.leivur.openwaypoints.api.FlightController;
+import dev.leivur.openwaypoints.api.FlightControllers;
 import dev.leivur.openwaypoints.data.ModConfig;
 import dev.leivur.openwaypoints.data.Waypoint;
 import dev.leivur.openwaypoints.data.WaypointStore;
@@ -74,6 +76,19 @@ public final class WaypointCommands {
                                 .then(ClientCommands.argument("player", StringArgumentType.word())
                                         .executes(ctx -> share(ctx.getSource(), StringArgumentType.getString(ctx, "name"),
                                                 StringArgumentType.getString(ctx, "player"))))))
+                .then(ClientCommands.literal("fly")
+                        .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
+                            Optional<Waypoint> w = WaypointStore.get().findByName(StringArgumentType.getString(ctx, "name"));
+                            if (w.isEmpty()) {
+                                ctx.getSource().sendError(Component.literal(Tr.s("ui.no_waypoint_with_that_name")));
+                                return 0;
+                            }
+                            return OpenWaypointsClient.flyTo(w.get()) ? 1 : 0;
+                        })))
+                .then(ClientCommands.literal("stop").executes(ctx -> {
+                    FlightControllers.get().ifPresent(FlightController::stop);
+                    return 1;
+                }))
                 .then(ClientCommands.literal("export").executes(ctx -> export(ctx.getSource())))
                 .then(ClientCommands.literal("import")
                         .then(ClientCommands.argument("file", StringArgumentType.greedyString()).executes(

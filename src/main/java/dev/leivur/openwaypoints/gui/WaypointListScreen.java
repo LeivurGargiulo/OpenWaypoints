@@ -69,6 +69,17 @@ public final class WaypointListScreen {
                     ModConfig.get().collapsedFolders.addAll(ids);
                     ModConfig.save();
                 })
+                .action(new ListView.RowAction<>(
+                        w -> Component.literal(Tr.s(flightActive() ? "ui.stop" : "ui.fly")), 34,
+                        w -> FlightControllers.get().isPresent() && w.dimension.equals(currentDimension()),
+                        w -> FlightControllers.get().ifPresent(fc -> {
+                            if (fc.isActive()) {
+                                fc.stop();
+                            } else {
+                                fc.flyTo(w.name, w.x, w.z);
+                                minecraft().execute(() -> minecraft().setScreenAndShow(null));
+                            }
+                        })))
                 .action(new ListView.RowAction<>(w -> Component.literal(w.visible ? Tr.s("ui.hide") : Tr.s("ui.show")), 36, w -> true, w -> {
                     w.visible = !w.visible;
                     WaypointStore.get().save();
@@ -107,6 +118,10 @@ public final class WaypointListScreen {
         }
         b.emptyText(Component.literal(Tr.s("ui.no_waypoints_here_use_add_here_add_at_coords_or_")));
         return b.extrasPerRow(4).build(null);
+    }
+
+    private static boolean flightActive() {
+        return FlightControllers.get().map(FlightController::isActive).orElse(false);
     }
 
     private static Minecraft minecraft() {

@@ -28,6 +28,7 @@ public class OpenWaypointsClient implements ClientModInitializer {
 
     private static KeyMapping openKey;
     private static KeyMapping quickAddKey;
+    private static KeyMapping flyLookedKey;
     private static boolean openRequested;
 
     @Override
@@ -40,6 +41,8 @@ public class OpenWaypointsClient implements ClientModInitializer {
         quickAddKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.openwaypoints.quick_add", InputConstants.Type.KEYBOARD, InputConstants.KEY_N,
                         category));
+        flyLookedKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.openwaypoints.fly_looked",
+                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
 
         ClientTickEvents.END_CLIENT_TICK.register(OpenWaypointsClient::onTick);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> WaypointStore.get().load(worldKey(client)));
@@ -84,6 +87,9 @@ public class OpenWaypointsClient implements ClientModInitializer {
         while (openKey.consumeClick()) {
             if (mc.gui.screen() == null) mc.setScreenAndShow(WaypointListScreen.create());
         }
+        while (flyLookedKey.consumeClick()) {
+            if (mc.gui.screen() == null) flyToLooked(mc);
+        }
         while (quickAddKey.consumeClick()) {
             if (mc.gui.screen() == null && WaypointStore.get().isLoaded()) {
                 Waypoint w = createHere("Waypoint " + (WaypointStore.get().waypoints().size() + 1));
@@ -91,6 +97,42 @@ public class OpenWaypointsClient implements ClientModInitializer {
                 mc.player.sendSystemMessage(Component.literal("[OpenWaypoints] Saved " + w.name));
             }
         }
+    }
+
+    /** Starts a flight to the waypoint (needs a flight mod such as OpenAutopilot); false if none is installed. */
+    public static boolean flyTo(Waypoint w) {
+        Minecraft mc = Minecraft.getInstance();
+        var fc = dev.leivur.openwaypoints.api.FlightControllers.get();
+        if (fc.isEmpty() || mc.player == null) {
+            if (mc.player != null) mc.player.sendSystemMessage(Component.literal(Tr.s("ui.no_flight_mod")));
+            return false;
+        }
+        fc.get().flyTo(w.name, w.x, w.z);
+        return true;
+    }
+
+    /** Flies to the waypoint closest to the crosshair (within 12 degrees), in the current dimension. */
+    private static void flyToLooked(Minecraft mc) {
+        var look = mc.player.getLookAngle();
+        String dim = mc.level.dimension().identifier().toString();
+        Waypoint best = null;
+        double bestAngle = Math.toRadians(12);
+        for (Waypoint w : WaypointStore.get().waypoints()) {
+            if (!w.dimension.equals(dim)) continue;
+            double dx = w.x + 0.5 - mc.player.getX(), dy = w.y + 0.5 - mc.player.getEyeY(), dz = w.z + 0.5 - mc.player.getZ();
+            double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (len < 1) continue;
+            double angle = Math.acos(Math.max(-1, Math.min(1, (dx * look.x + dy * look.y + dz * look.z) / len)));
+            if (angle < bestAngle) {
+                bestAngle = angle;
+                best = w;
+            }
+        }
+        if (best == null) {
+            mc.player.sendSystemMessage(Component.literal(Tr.s("ui.no_waypoint_in_sight")));
+            return;
+        }
+        flyTo(best);
     }
 
     public static Waypoint createHere(String name) {
